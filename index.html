@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner Intros</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232f5bea'/><path d='M9 16h14M17 10l6 6-6 6' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171f; --muted: #626a79; --line: #e3e6eb;
+  --accent: #2f5bea; --accent-ink: #ffffff; --soft: #eef2fe; --warn: #b4540a; --ok: #1d7a46; --bad: #b42323;
+  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --panel: #181b21; --ink: #e8eaee; --muted: #9aa2b1; --line: #2a2f38;
+    --accent: #6d8dff; --accent-ink: #0f1115; --soft: #1e2536; --warn: #f0a25a; --ok: #5cc98c; --bad: #ff7b7b;
+    --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+h1 { font-size: 17px; margin: 0; display: flex; gap: 8px; align-items: center; }
+h1 .tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--soft); color: var(--accent); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--panel); padding: 7px 12px; border-radius: 8px; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: default; }
+.banner { margin: 12px 20px 0; padding: 10px 14px; border-radius: 8px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+.banner.err { border-color: var(--bad); color: var(--bad); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; padding: 16px 20px 0; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 12px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 16px 20px 8px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { border: 0; background: transparent; padding: 7px 12px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--soft); color: var(--accent); font-weight: 600; }
+.toolbar input[type=search], .toolbar select { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 10px; }
+.toolbar input[type=search] { min-width: 220px; flex: 1; max-width: 360px; }
+.toolbar label { color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 12px; padding: 8px 20px 28px; overflow-x: auto; align-items: start; }
+.col { background: color-mix(in srgb, var(--line) 35%, transparent); border-radius: var(--radius); padding: 8px; min-height: 120px; }
+.col.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.col h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 6px 8px; display: flex; justify-content: space-between; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; box-shadow: var(--shadow); cursor: pointer; }
+.card:hover { border-color: var(--accent); }
+.card .co { font-weight: 600; }
+.card .who { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.card .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pill { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--soft); color: var(--muted); white-space: nowrap; }
+.pill.dir-to { color: var(--accent); }
+.pill.dir-from { color: var(--ok); }
+.pill.gift { color: var(--ok); }
+.pill.owed { color: var(--warn); }
+.card .note { font-size: 12px; color: var(--muted); margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.empty { color: var(--muted); font-size: 12px; text-align: center; padding: 14px 4px; }
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 0; width: min(560px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(10,12,16,.45); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.dlg-head h3 { margin: 0; font-size: 16px; }
+.dlg-body { padding: 16px 18px; max-height: 70vh; overflow: auto; }
+.dlg-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--line); }
+.dlg-foot .left { margin-right: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field.full { grid-column: 1 / -1; }
+.field span { font-size: 12px; color: var(--muted); }
+.field input, .field select, .field textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 7px 9px; }
+.field textarea { min-height: 70px; resize: vertical; }
+.check { flex-direction: row; align-items: center; gap: 8px; }
+.pool-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.pool-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.pool-list li small { color: var(--muted); display: block; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+.toast.show { opacity: 1; }
+@media (max-width: 720px) {
+  header, .toolbar, .board, .stats { padding-left: 16px; padding-right: 16px; }
+  .banner { margin-left: 16px; margin-right: 16px; }
+  .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .board { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr; }
+  .grid2 { grid-template-columns: 1fr; }
+  .toolbar input[type=search] { min-width: 0; max-width: none; width: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Partner Intros <span class="tag" id="modeTag">Demo</span></h1>
+  <div class="actions">
+    <button class="btn" id="btnPool">Add from opt-in list</button>
+    <button class="btn primary" id="btnNew">New intro</button>
+    <button class="btn ghost" id="btnRefresh" title="Reload from sheet">Refresh</button>
+    <button class="btn ghost" id="btnSettings">Settings</button>
+  </div>
+</header>
+<div id="banner"></div>
+<section class="stats" id="stats"></section>
+<div class="toolbar">
+  <div class="seg" id="dirSeg" role="group" aria-label="Direction">
+    <button data-dir="" aria-pressed="true">All</button>
+    <button data-dir="To Partner" aria-pressed="false">We intro → partner</button>
+    <button data-dir="From Partner" aria-pressed="false">Partner intros → us</button>
+  </div>
+  <select id="partnerFilter" aria-label="Partner"></select>
+  <input type="search" id="search" placeholder="Search company, contact, notes…">
+  <label><input type="checkbox" id="showDead"> Show dead</label>
+</div>
+<main class="board" id="board"></main>
+
+<dialog id="dlgEdit">
+  <form method="dialog" id="editForm">
+    <div class="dlg-head"><h3 id="editTitle">Intro</h3><button class="btn ghost" type="button" onclick="this.closest('dialog').close('cancel')" aria-label="Close">✕</button></div>
+    <div class="dlg-body grid2">
+      <label class="field"><span>Company</span><input name="Company" required></label>
+      <label class="field"><span>Partner</span><input name="Partner" list="partnerList"></label>
+      <label class="field"><span>Contact</span><input name="Contact"></label>
+      <label class="field"><span>Title</span><input name="Title"></label>
+      <label class="field"><span>Direction</span><select name="Direction"><option>To Partner</option><option>From Partner</option></select></label>
+      <label class="field"><span>Status</span><select name="Status" id="statusSelect"></select></label>
+      <label class="field"><span>Intro date</span><input type="date" name="Intro Date"></label>
+      <label class="field"><span>Owner</span><input name="Owner"></label>
+      <label class="field"><span>Source</span><input name="Source"></label>
+      <label class="field check"><input type="checkbox" name="Gift Card"><span>Gift card sent</span></label>
+      <label class="field full"><span>Notes (ShipInsure)</span><textarea name="Notes (ShipInsure)"></textarea></label>
+      <label class="field full"><span>Notes (Partner)</span><textarea name="Notes (Partner)"></textarea></label>
+    </div>
+    <div class="dlg-foot">
+      <div class="left"><button class="btn" type="button" id="btnDraft">Copy intro email + mark sent</button></div>
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn primary" value="save" id="btnSave">Save</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="partnerList"></datalist>
+
+<dialog id="dlgPool">
+  <div class="dlg-head"><h3>Add from opt-in list</h3><button class="btn ghost" id="poolClose" aria-label="Close">✕</button></div>
+  <div class="dlg-body">
+    <div class="grid2">
+      <label class="field"><span>Partner</span><input id="poolPartner" list="partnerList" value="Passport"></label>
+      <label class="field"><span>Search</span><input type="search" id="poolSearch" placeholder="Company or contact"></label>
+    </div>
+    <ul class="pool-list" id="poolList"></ul>
+  </div>
+</dialog>
+
+<dialog id="dlgSettings">
+  <form method="dialog" id="settingsForm">
+    <div class="dlg-head"><h3>Settings</h3><button class="btn ghost" type="button" onclick="this.closest('dialog').close('cancel')" aria-label="Close">✕</button></div>
+    <div class="dlg-body">
+      <p style="margin-top:0;color:var(--muted)">These stay in this browser only. Leave the URL blank to use demo data.</p>
+      <label class="field"><span>Apps Script web app URL</span><input name="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label class="field" style="margin-top:10px"><span>Access token</span><input name="token" type="password" autocomplete="off"></label>
+      <label class="field" style="margin-top:10px"><span>Intro template — we intro → partner</span><textarea name="tplTo" rows="7"></textarea></label>
+      <label class="field" style="margin-top:10px"><span>Intro template — partner intros → us (thank-you / follow-up)</span><textarea name="tplFrom" rows="5"></textarea></label>
+      <p style="color:var(--muted);font-size:12px">Placeholders: {first} {contact} {company} {partner} {title}. First line is the subject.</p>
+    </div>
+    <div class="dlg-foot"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="save">Save</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+  const STATUSES = ['Requested', 'Approved', 'Intro Sent', 'Meeting Held', 'Re-Intro', 'Won', 'Dead'];
+  const DEFAULT_TPL_TO = `Intro: {company} <> {partner}
+Hey {first},
+
+Making a quick intro to my friends at {partner} — they're one of our closest partners and I think there's a real fit for {company}.
+
+I'll let them take it from here. Happy to help however I can.
+
+Cheers,
+Drew`;
+  const DEFAULT_TPL_FROM = `Thanks for the {company} intro
+Thanks for connecting us with {company}! We'll take it from here and keep you posted.
+
+Drew`;
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('pi.' + k); return v === null ? d : v; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('pi.' + k, v); } catch {} }
+  };
+  const cfg = () => ({ url: store.get('url', '').trim(), token: store.get('token', '') });
+  const isDemo = () => !cfg().url;
+
+  const state = { intros: [], pool: [], dir: '', partner: '', q: '', showDead: false, editing: null };
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  // ── API ─────────────────────────────────────────────────────────────
+  async function api(action, payload = {}) {
+    if (isDemo()) return demoApi(action, payload);
+    const { url, token } = cfg();
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action, ...payload }) });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    return data;
+  }
+
+  const demo = {
+    intros: [
+      { ID: '1', Partner: 'Passport', Direction: 'To Partner', Company: 'Northwind Goods', Contact: 'Sample Contact', Title: 'Co-founder', Source: 'Pre Opt-In', Status: 'Intro Sent', 'Intro Date': '2026-11-20', 'Gift Card': false, Owner: 'Drew', 'Notes (ShipInsure)': '', 'Notes (Partner)': '' },
+      { ID: '2', Partner: 'Passport', Direction: 'To Partner', Company: 'Acme Protein', Contact: 'Sample Contact', Title: 'VP Growth', Source: 'Pre Opt-In', Status: 'Meeting Held', 'Intro Date': '2026-10-01', 'Gift Card': true, Owner: 'Drew', 'Notes (ShipInsure)': 'Meeting again next week', 'Notes (Partner)': '' },
+      { ID: '3', Partner: 'Passport', Direction: 'To Partner', Company: 'Sunny Swim', Contact: 'Sample Contact', Title: 'VP Digital', Source: 'Pre Opt-In', Status: 'Re-Intro', 'Intro Date': '', 'Gift Card': true, Owner: 'Drew', 'Notes (ShipInsure)': '', 'Notes (Partner)': 'Went quiet after first call' },
+      { ID: '4', Partner: 'Passport', Direction: 'To Partner', Company: 'Example Shoe Co', Contact: 'Sample Contact', Title: 'COO', Source: 'Pre Opt-In', Status: 'Meeting Held', 'Intro Date': '2026-06-09', 'Gift Card': false, Owner: 'Drew', 'Notes (ShipInsure)': '', 'Notes (Partner)': '' },
+      { ID: '5', Partner: 'Passport', Direction: 'From Partner', Company: 'Demo Apparel', Contact: '', Title: '', Source: 'Passport customer', Status: 'Approved', 'Intro Date': '', 'Gift Card': false, Owner: '', 'Notes (ShipInsure)': '', 'Notes (Partner)': 'Rep is working' },
+      { ID: '6', Partner: 'Passport', Direction: 'From Partner', Company: 'Sample Cases', Contact: '', Title: '', Source: 'Passport customer', Status: 'Intro Sent', 'Intro Date': '', 'Gift Card': true, Owner: '', 'Notes (ShipInsure)': '', 'Notes (Partner)': 'Rep is working' },
+      { ID: '7', Partner: 'Partner B', Direction: 'To Partner', Company: 'Test Snacks', Contact: 'Sample Contact', Title: 'VP Marketing', Source: 'Pre Opt-In', Status: 'Requested', 'Intro Date': '', 'Gift Card': false, Owner: 'Drew', 'Notes (ShipInsure)': '', 'Notes (Partner)': '' }
+    ],
+    pool: [
+      { Source: 'Pre-opt-in', Company: 'Example Outfitters', Contact: 'Sample Contact', Title: 'Ops Manager' },
+      { Source: 'Pre-opt-in', Company: 'Demo Basics', Contact: 'Sample Contact', Title: 'CX Manager' },
+      { Source: 'Pre-opt-in', Company: 'Sample Sports', Contact: 'Sample Contact', Title: 'Director of Marketing' }
+    ]
+  };
+  async function demoApi(action, p) {
+    await new Promise(r => setTimeout(r, 120));
+    if (action === 'list') {
+      const taken = new Set(demo.intros.map(i => i.Company.toLowerCase()));
+      return { intros: structuredClone(demo.intros), pool: demo.pool.filter(x => !taken.has(x.Company.toLowerCase())) };
+    }
+    if (action === 'add') {
+      const id = String(Math.max(0, ...demo.intros.map(i => +i.ID)) + 1);
+      const intro = { Partner: 'Passport', Direction: 'To Partner', Status: 'Requested', 'Gift Card': false, ...p.row, ID: id, Updated: today() };
+      demo.intros.push(intro); return { ok: true, intro: structuredClone(intro) };
+    }
+    if (action === 'update') {
+      const i = demo.intros.find(x => x.ID === String(p.id));
+      Object.assign(i, p.fields, { Updated: today() }); return { ok: true, intro: structuredClone(i) };
+    }
+  }
+
+  // ── Load / save ─────────────────────────────────────────────────────
+  async function load() {
+    $('#modeTag').textContent = isDemo() ? 'Demo data' : 'Live · Google Sheet';
+    banner(isDemo() ? 'Showing demo data. Open <b>Settings</b> and paste the Apps Script URL + token to connect the sheet.' : '');
+    try {
+      const data = await api('list');
+      state.intros = data.intros.map(normalize);
+      state.pool = data.pool || [];
+      render();
+    } catch (e) {
+      banner('Couldn’t load the sheet: ' + esc(e.message) + '. Check the URL and token in Settings.', true);
+    }
+  }
+  function normalize(i) { return { ...i, ID: String(i.ID), 'Gift Card': i['Gift Card'] === true || i['Gift Card'] === 'TRUE' }; }
+
+  async function update(id, fields) {
+    const intro = state.intros.find(i => i.ID === id);
+    const before = { ...intro };
+    Object.assign(intro, fields);
+    render();
+    try {
+      const res = await api('update', { id, fields });
+      Object.assign(intro, normalize(res.intro));
+      render();
+      return true;
+    } catch (e) {
+      Object.assign(intro, before); render();
+      toast('Save failed: ' + e.message);
+      return false;
+    }
+  }
+  async function add(row) {
+    try {
+      const res = await api('add', { row });
+      state.intros.push(normalize(res.intro));
+      state.pool = state.pool.filter(p => p.Company.toLowerCase() !== row.Company.toLowerCase());
+      render();
+      toast('Added ' + row.Company);
+      return true;
+    } catch (e) { toast('Add failed: ' + e.message); return false; }
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────
+  function filtered() {
+    const q = state.q.toLowerCase();
+    return state.intros.filter(i =>
+      (!state.dir || i.Direction === state.dir) &&
+      (!state.partner || i.Partner === state.partner) &&
+      (!q || [i.Company, i.Contact, i.Title, i['Notes (ShipInsure)'], i['Notes (Partner)'], i.Owner].join(' ').toLowerCase().includes(q)));
+  }
+
+  function render() {
+    renderPartners();
+    const list = filtered();
+    renderStats(list);
+    const cols = STATUSES.filter(s => s !== 'Dead' || state.showDead);
+    $('#board').innerHTML = cols.map(s => {
+      const items = list.filter(i => i.Status === s).sort((a, b) => String(b['Intro Date'] || '').localeCompare(String(a['Intro Date'] || '')) || a.Company.localeCompare(b.Company));
+      return `<section class="col" data-status="${esc(s)}"><h2><span>${esc(s)}</span><span>${items.length}</span></h2>${items.map(card).join('') || '<div class="empty">Drop cards here</div>'}</section>`;
+    }).join('');
+  }
+
+  function card(i) {
+    const owed = !i['Gift Card'] && (i.Status === 'Meeting Held' || i.Status === 'Won');
+    const note = i['Notes (Partner)'] || i['Notes (ShipInsure)'];
+    return `<article class="card" draggable="true" data-id="${esc(i.ID)}">
+      <div class="co">${esc(i.Company)}</div>
+      ${i.Contact || i.Title ? `<div class="who">${esc([i.Contact, i.Title].filter(Boolean).join(' · '))}</div>` : ''}
+      <div class="meta">
+        <span class="pill ${i.Direction === 'From Partner' ? 'dir-from' : 'dir-to'}">${i.Direction === 'From Partner' ? '← ' : '→ '}${esc(i.Partner)}</span>
+        ${i['Intro Date'] ? `<span class="pill">${esc(fmtDate(i['Intro Date']))}</span>` : ''}
+        ${i['Gift Card'] ? '<span class="pill gift">Gift card ✓</span>' : owed ? '<span class="pill owed">Gift card owed</span>' : ''}
+      </div>
+      ${note ? `<div class="note">${esc(note)}</div>` : ''}
+    </article>`;
+  }
+
+  function renderStats(list) {
+    const month = today().slice(0, 7);
+    const active = list.filter(i => i.Status !== 'Dead');
+    const sentThisMonth = list.filter(i => String(i['Intro Date'] || '').startsWith(month)).length;
+    const meetings = list.filter(i => i.Status === 'Meeting Held' || i.Status === 'Won').length;
+    const owed = list.filter(i => !i['Gift Card'] && (i.Status === 'Meeting Held' || i.Status === 'Won')).length;
+    $('#stats').innerHTML = [
+      [active.length, 'Active intros'], [sentThisMonth, 'Intros sent this month'], [meetings, 'Meetings held'], [owed, 'Gift cards owed']
+    ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  }
+
+  function renderPartners() {
+    const partners = [...new Set(state.intros.map(i => i.Partner).filter(Boolean))].sort();
+    const sel = $('#partnerFilter');
+    sel.innerHTML = `<option value="">All partners</option>` + partners.map(p => `<option ${p === state.partner ? 'selected' : ''}>${esc(p)}</option>`).join('');
+    $('#partnerList').innerHTML = partners.map(p => `<option value="${esc(p)}">`).join('');
+  }
+
+  function fmtDate(d) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); if (!m) return d;
+    return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: m[1] === today().slice(0, 4) ? undefined : 'numeric' });
+  }
+
+  function banner(html, err) {
+    $('#banner').innerHTML = html ? `<div class="banner ${err ? 'err' : ''}">${html}</div>` : '';
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  // ── Edit dialog ─────────────────────────────────────────────────────
+  $('#statusSelect').innerHTML = STATUSES.map(s => `<option>${s}</option>`).join('');
+  const FIELDS = ['Company', 'Partner', 'Contact', 'Title', 'Direction', 'Status', 'Intro Date', 'Owner', 'Source', 'Gift Card', 'Notes (ShipInsure)', 'Notes (Partner)'];
+
+  function openEdit(intro) {
+    state.editing = intro ? intro.ID : null;
+    const f = $('#editForm');
+    const data = intro || { Partner: state.partner || 'Passport', Direction: state.dir || 'To Partner', Status: 'Requested', Owner: 'Drew', 'Gift Card': false };
+    FIELDS.forEach(k => {
+      const el = f.elements[k];
+      if (el.type === 'checkbox') el.checked = !!data[k]; else el.value = data[k] ?? '';
+    });
+    $('#editTitle').textContent = intro ? intro.Company : 'New intro';
+    $('#btnDraft').hidden = !intro;
+    $('#dlgEdit').showModal();
+  }
+  function readForm() {
+    const f = $('#editForm'), out = {};
+    FIELDS.forEach(k => { const el = f.elements[k]; out[k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+    return out;
+  }
+  $('#dlgEdit').addEventListener('close', async () => {
+    if ($('#dlgEdit').returnValue !== 'save') return;
+    const fields = readForm();
+    if (!fields.Company) return toast('Company is required');
+    if (state.editing) { if (await update(state.editing, fields)) toast('Saved'); }
+    else await add(fields);
+  });
+
+  $('#btnDraft').addEventListener('click', async () => {
+    const fields = readForm();
+    const tpl = fields.Direction === 'From Partner' ? store.get('tplFrom', DEFAULT_TPL_FROM) : store.get('tplTo', DEFAULT_TPL_TO);
+    const vars = { first: (fields.Contact || '').split(/\s+/)[0] || 'there', contact: fields.Contact, company: fields.Company, partner: fields.Partner, title: fields.Title };
+    const text = tpl.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+    const [subject, ...rest] = text.split('\n');
+    try { await navigator.clipboard.writeText(`Subject: ${subject}\n\n${rest.join('\n').replace(/^\n+/, '')}`); } catch { toast('Clipboard blocked — copy from Settings template'); }
+    const upd = { ...fields };
+    if (['Requested', 'Approved', 'Re-Intro'].includes(upd.Status)) upd.Status = 'Intro Sent';
+    if (!upd['Intro Date'] || upd.Status === 'Intro Sent') upd['Intro Date'] = today();
+    $('#dlgEdit').close('cancel');
+    if (await update(state.editing, upd)) toast('Intro copied · marked sent ' + fmtDate(upd['Intro Date']));
+  });
+
+  // ── Pool dialog ─────────────────────────────────────────────────────
+  function renderPool() {
+    const q = $('#poolSearch').value.toLowerCase();
+    const items = state.pool.filter(p => !q || (p.Company + ' ' + p.Contact).toLowerCase().includes(q)).slice(0, 150);
+    $('#poolList').innerHTML = items.map((p, idx) => `<li><div><b>${esc(p.Company)}</b><small>${esc([p.Contact, p.Title].filter(Boolean).join(' · '))}</small></div><button class="btn" data-pool="${esc(p.Company)}">Add</button></li>`).join('')
+      || `<li><span style="color:var(--muted)">${state.pool.length ? 'No matches' : 'Everyone on the opt-in list is already on the board.'}</span></li>`;
+  }
+  $('#btnPool').onclick = () => { $('#poolSearch').value = ''; renderPool(); $('#dlgPool').showModal(); };
+  $('#poolClose').onclick = () => $('#dlgPool').close();
+  $('#poolSearch').oninput = renderPool;
+  $('#poolList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-pool]'); if (!b) return;
+    const p = state.pool.find(x => x.Company === b.dataset.pool); if (!p) return;
+    b.disabled = true;
+    await add({ Company: p.Company, Contact: p.Contact, Title: p.Title, Source: 'Pre Opt-In', Partner: $('#poolPartner').value.trim() || 'Passport', Direction: 'To Partner', Status: 'Requested', Owner: 'Drew' });
+    renderPool();
+  });
+
+  // ── Settings ────────────────────────────────────────────────────────
+  $('#btnSettings').onclick = () => {
+    const f = $('#settingsForm');
+    f.url.value = store.get('url', ''); f.token.value = store.get('token', '');
+    f.tplTo.value = store.get('tplTo', DEFAULT_TPL_TO); f.tplFrom.value = store.get('tplFrom', DEFAULT_TPL_FROM);
+    $('#dlgSettings').showModal();
+  };
+  $('#dlgSettings').addEventListener('close', () => {
+    if ($('#dlgSettings').returnValue !== 'save') return;
+    const f = $('#settingsForm');
+    store.set('url', f.url.value.trim()); store.set('token', f.token.value);
+    store.set('tplTo', f.tplTo.value); store.set('tplFrom', f.tplFrom.value);
+    load();
+  });
+
+  // ── Board interactions ──────────────────────────────────────────────
+  $('#board').addEventListener('click', e => {
+    const c = e.target.closest('.card'); if (!c) return;
+    openEdit(state.intros.find(i => i.ID === c.dataset.id));
+  });
+  $('#board').addEventListener('dragstart', e => {
+    const c = e.target.closest('.card'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id);
+  });
+  $('#board').addEventListener('dragover', e => {
+    const col = e.target.closest('.col'); if (!col) return;
+    e.preventDefault(); document.querySelectorAll('.col.drop').forEach(x => x !== col && x.classList.remove('drop')); col.classList.add('drop');
+  });
+  $('#board').addEventListener('dragleave', e => { const col = e.target.closest('.col'); if (col && !col.contains(e.relatedTarget)) col.classList.remove('drop'); });
+  $('#board').addEventListener('drop', e => {
+    const col = e.target.closest('.col'); if (!col) return;
+    e.preventDefault(); col.classList.remove('drop');
+    const id = e.dataTransfer.getData('text/plain'); const status = col.dataset.status;
+    const intro = state.intros.find(i => i.ID === id);
+    if (!intro || intro.Status === status) return;
+    const fields = { Status: status };
+    if (status === 'Intro Sent' && !intro['Intro Date']) fields['Intro Date'] = today();
+    update(id, fields).then(ok => ok && toast(`${intro.Company} → ${status}`));
+  });
+
+  $('#dirSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.dir = b.dataset.dir;
+    $('#dirSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  });
+  $('#partnerFilter').onchange = e => { state.partner = e.target.value; render(); };
+  $('#search').oninput = e => { state.q = e.target.value; render(); };
+  $('#showDead').onchange = e => { state.showDead = e.target.checked; render(); };
+  $('#btnNew').onclick = () => openEdit(null);
+  $('#btnRefresh').onclick = () => load().then(() => toast('Refreshed'));
+
+  load();
+})();
+</script>
+</body>
+</html>
