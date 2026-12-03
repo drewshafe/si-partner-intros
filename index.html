@@ -75,6 +75,16 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
 .field input, .field select, .field textarea { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 7px 9px; }
 .field textarea { min-height: 70px; resize: vertical; }
 .check { flex-direction: row; align-items: center; gap: 8px; }
+.hs-box { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.hs-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hs-row .hs-msg { color: var(--muted); font-size: 12px; }
+.hs-row a { color: var(--accent); font-size: 12px; }
+.hs-deal { border-top: 1px solid var(--line); padding-top: 8px; }
+.hs-deal b { display: block; }
+.hs-deal small { color: var(--muted); }
+.hs-deal .hs-row { margin-top: 6px; }
+.hs-deal .btn { padding: 4px 9px; font-size: 12px; }
+.pill.stage { color: var(--ink); }
 .pool-list { list-style: none; margin: 10px 0 0; padding: 0; }
 .pool-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
 .pool-list li small { color: var(--muted); display: block; }
@@ -118,6 +128,15 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
   <form method="dialog" id="editForm">
     <div class="dlg-head"><h3 id="editTitle">Intro</h3><button class="btn ghost" type="button" onclick="this.closest('dialog').close('cancel')" aria-label="Close">✕</button></div>
     <div class="dlg-body grid2">
+      <div class="hs-box">
+        <div class="hs-row">
+          <button class="btn" type="button" id="btnHubspot">Sync from HubSpot</button>
+          <span class="hs-msg" id="hsMsg">Finds the deal by company name and fills contact, title, email, owner and stage.</span>
+          <a id="hsLink" target="_blank" rel="noopener" hidden>Open deal in HubSpot ↗</a>
+        </div>
+        <div id="hsResults"></div>
+      </div>
+      <input type="hidden" name="HubSpot Deal ID">
       <label class="field"><span>Company</span><input name="Company" required></label>
       <label class="field"><span>Partner</span><input name="Partner" list="partnerList"></label>
       <label class="field"><span>Contact</span><input name="Contact"></label>
@@ -125,6 +144,8 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
       <label class="field"><span>Direction</span><select name="Direction"><option>To Partner</option><option>From Partner</option></select></label>
       <label class="field"><span>Status</span><select name="Status" id="statusSelect"></select></label>
       <label class="field"><span>Intro date</span><input type="date" name="Intro Date"></label>
+      <label class="field"><span>Email</span><input type="email" name="Email"></label>
+      <label class="field"><span>Deal stage (HubSpot)</span><input name="Deal Stage"></label>
       <label class="field"><span>Owner</span><input name="Owner"></label>
       <label class="field"><span>Source</span><input name="Source"></label>
       <label class="field check"><input type="checkbox" name="Gift Card"><span>Gift card sent</span></label>
@@ -235,6 +256,15 @@ Drew`;
       const intro = { Partner: 'Passport', Direction: 'To Partner', Status: 'Requested', 'Gift Card': false, ...p.row, ID: id, Updated: today() };
       demo.intros.push(intro); return { ok: true, intro: structuredClone(intro) };
     }
+    if (action === 'hubspot') {
+      await new Promise(r => setTimeout(r, 300));
+      const co = p.company || 'Demo Co';
+      return { deals: [
+        { id: '1001', name: co + ' - New Deal', stage: 'Presentation Scheduled', owner: 'Drew Sample', amount: '67500', updated: today(), url: '',
+          contacts: [{ name: 'Jordan Example', title: 'VP of Growth', email: 'jordan@example.com' }, { name: 'Casey Example', title: 'Head of Ops', email: 'casey@example.com' }] },
+        { id: '1002', name: co + ' — Renewal', stage: 'Appointment Scheduled', owner: 'Alex Sample', amount: '', updated: '2026-11-02', url: '', contacts: [] }
+      ].slice(0, p.dealId ? 1 : 2) };
+    }
     if (action === 'update') {
       const i = demo.intros.find(x => x.ID === String(p.id));
       Object.assign(i, p.fields, { Updated: today() }); return { ok: true, intro: structuredClone(i) };
@@ -312,6 +342,7 @@ Drew`;
       <div class="meta">
         <span class="pill ${i.Direction === 'From Partner' ? 'dir-from' : 'dir-to'}">${i.Direction === 'From Partner' ? '← ' : '→ '}${esc(i.Partner)}</span>
         ${i['Intro Date'] ? `<span class="pill">${esc(fmtDate(i['Intro Date']))}</span>` : ''}
+        ${i['Deal Stage'] ? `<span class="pill stage">${esc(i['Deal Stage'])}</span>` : ''}
         ${i['Gift Card'] ? '<span class="pill gift">Gift card ✓</span>' : owed ? '<span class="pill owed">Gift card owed</span>' : ''}
       </div>
       ${note ? `<div class="note">${esc(note)}</div>` : ''}
@@ -352,7 +383,7 @@ Drew`;
 
   // ── Edit dialog ─────────────────────────────────────────────────────
   $('#statusSelect').innerHTML = STATUSES.map(s => `<option>${s}</option>`).join('');
-  const FIELDS = ['Company', 'Partner', 'Contact', 'Title', 'Direction', 'Status', 'Intro Date', 'Owner', 'Source', 'Gift Card', 'Notes (ShipInsure)', 'Notes (Partner)'];
+  const FIELDS = ['Company', 'Partner', 'Contact', 'Title', 'Direction', 'Status', 'Intro Date', 'Owner', 'Source', 'Gift Card', 'Notes (ShipInsure)', 'Notes (Partner)', 'Email', 'Deal Stage', 'HubSpot Deal ID'];
 
   function openEdit(intro) {
     state.editing = intro ? intro.ID : null;
@@ -363,6 +394,7 @@ Drew`;
       if (el.type === 'checkbox') el.checked = !!data[k]; else el.value = data[k] ?? '';
     });
     $('#editTitle').textContent = intro ? intro.Company : 'New intro';
+    resetHubspot(data['HubSpot Deal ID']);
     $('#btnDraft').hidden = !intro;
     $('#dlgEdit').showModal();
   }
@@ -385,12 +417,74 @@ Drew`;
     const vars = { first: (fields.Contact || '').split(/\s+/)[0] || 'there', contact: fields.Contact, company: fields.Company, partner: fields.Partner, title: fields.Title };
     const text = tpl.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
     const [subject, ...rest] = text.split('\n');
-    try { await navigator.clipboard.writeText(`Subject: ${subject}\n\n${rest.join('\n').replace(/^\n+/, '')}`); } catch { toast('Clipboard blocked — copy from Settings template'); }
+    try { await navigator.clipboard.writeText(`${fields.Email ? 'To: ' + fields.Email + '\n' : ''}Subject: ${subject}\n\n${rest.join('\n').replace(/^\n+/, '')}`); } catch { toast('Clipboard blocked — copy from Settings template'); }
     const upd = { ...fields };
     if (['Requested', 'Approved', 'Re-Intro'].includes(upd.Status)) upd.Status = 'Intro Sent';
     if (!upd['Intro Date'] || upd.Status === 'Intro Sent') upd['Intro Date'] = today();
     $('#dlgEdit').close('cancel');
     if (await update(state.editing, upd)) toast('Intro copied · marked sent ' + fmtDate(upd['Intro Date']));
+  });
+
+  // ── HubSpot sync ────────────────────────────────────────────────────
+  let hsDeals = [];
+  function resetHubspot(dealId) {
+    hsDeals = [];
+    $('#hsResults').innerHTML = '';
+    $('#hsMsg').textContent = dealId ? 'Linked to a HubSpot deal. Sync to refresh contact and stage.' : 'Finds the deal by company name and fills contact, title, email, owner and stage.';
+    setHsLink('');
+  }
+  function setHsLink(url) { const a = $('#hsLink'); a.hidden = !url; a.href = url || '#'; }
+
+  function applyDeal(deal, contact) {
+    const f = $('#editForm').elements;
+    f['HubSpot Deal ID'].value = deal.id;
+    if (deal.stage) f['Deal Stage'].value = deal.stage;
+    if (deal.owner) f['Owner'].value = deal.owner.split(' ')[0];
+    if (contact) {
+      if (contact.name) f['Contact'].value = contact.name;
+      if (contact.title) f['Title'].value = contact.title;
+      if (contact.email) f['Email'].value = contact.email;
+    }
+    $('#hsResults').innerHTML = '';
+    $('#hsMsg').textContent = `Filled from “${deal.name}”${contact ? ' · ' + (contact.name || contact.email) : ''}. Review, then Save.`;
+    setHsLink(deal.url);
+  }
+
+  function renderDealPicker() {
+    $('#hsResults').innerHTML = hsDeals.map((d, di) => `<div class="hs-deal">
+      <b>${esc(d.name)}</b>
+      <small>${esc([d.stage, d.owner, d.amount ? '$' + Number(d.amount).toLocaleString() : '', d.updated ? 'updated ' + fmtDate(d.updated) : ''].filter(Boolean).join(' · '))}</small>
+      <div class="hs-row">
+        ${d.contacts.map((c, ci) => `<button class="btn" type="button" data-deal="${di}" data-contact="${ci}">${esc(c.name || c.email)}${c.title ? ' · ' + esc(c.title) : ''}</button>`).join('')}
+        <button class="btn ghost" type="button" data-deal="${di}">${d.contacts.length ? 'Deal only' : 'Use this deal'}</button>
+        ${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
+      </div></div>`).join('');
+  }
+  $('#hsResults').addEventListener('click', e => {
+    const b = e.target.closest('[data-deal]'); if (!b) return;
+    const d = hsDeals[+b.dataset.deal];
+    applyDeal(d, b.dataset.contact !== undefined ? d.contacts[+b.dataset.contact] : null);
+  });
+
+  $('#btnHubspot').addEventListener('click', async () => {
+    const f = $('#editForm').elements;
+    const company = f['Company'].value.trim(), dealId = f['HubSpot Deal ID'].value.trim();
+    if (!company && !dealId) { $('#hsMsg').textContent = 'Enter a company first.'; return; }
+    const btn = $('#btnHubspot'); btn.disabled = true; $('#hsMsg').textContent = 'Searching HubSpot…';
+    try {
+      const res = await api('hubspot', { company, dealId });
+      hsDeals = res.deals || [];
+      if (!hsDeals.length) { $('#hsMsg').textContent = `No HubSpot deal found for “${company}”. Try a shorter name.`; return; }
+      if (dealId || (hsDeals.length === 1 && hsDeals[0].contacts.length <= 1)) {
+        const d = hsDeals[0], cur = f['Contact'].value.trim().toLowerCase();
+        applyDeal(d, d.contacts.find(c => c.name.toLowerCase() === cur) || d.contacts[0] || null);
+      } else {
+        $('#hsMsg').textContent = `${hsDeals.length} deal${hsDeals.length > 1 ? 's' : ''} found — pick a contact:`;
+        renderDealPicker();
+      }
+    } catch (err) {
+      $('#hsMsg').textContent = 'HubSpot sync failed: ' + err.message;
+    } finally { btn.disabled = false; }
   });
 
   // ── Pool dialog ─────────────────────────────────────────────────────
