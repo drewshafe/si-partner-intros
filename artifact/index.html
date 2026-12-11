@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner intros</title>
+<meta name="claude:search" content="A shared intro board for one partnership, where both sides track merchant introductions from request to meeting to won. Cards sit in status columns you can drag between, with filters for which side made the intro, gift card tracking and a copyable intro email. Works like a small kanban or CRM pipeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fffaf8,#2a201c);--ink:light-dark(#1a1817,#f3ebe7);--muted:light-dark(#6b5f5a,#b3a59f);
+--line:light-dark(#efc9bf,#3d302b);--teal:light-dark(#0d7680,#4fb7c0);--claret:light-dark(#990f3d,#ff7aa2);--col:light-dark(#fbd3c8,#241b18);--field:light-dark(#fff,#1f1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1400px;margin:0 auto;padding:24px 20px 40px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+.sub{color:var(--muted);margin:6px 0 0;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;font-weight:600}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-width:1px}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn:disabled{opacity:.5;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:24px 0 8px;border-top:2px solid var(--ink)}
+.stat{padding:12px 16px 4px 0}
+.stat b{display:block;font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:14px}
+.stat.warn b{color:var(--claret)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;min-height:40px;padding:0 14px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar input[type=search]{flex:1;min-width:180px;max-width:360px;min-height:42px;border:1.5px solid var(--line);background:var(--field);border-radius:8px;padding:0 12px;font-size:16px}
+.bar label{display:inline-flex;gap:8px;align-items:center;color:var(--muted);font-size:15px}
+.note{padding:12px 14px;border-radius:8px;background:var(--card);border:1px solid var(--line);margin:12px 0;font-size:15px}
+.note.err{border-color:var(--claret);color:var(--claret)}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.col{background:var(--col);border-radius:10px;padding:10px;min-height:160px}
+.col.drop{outline:2px dashed var(--teal);outline-offset:-3px}
+.col h2{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin:2px 4px 10px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left;display:block}
+.card:hover{border-color:var(--teal)}
+.co{font-weight:600;font-size:16px}
+.who{color:var(--muted);font-size:13px;margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--muted)}
+.pill.to{color:var(--teal);border-color:currentColor}
+.pill.from{color:var(--ink);border-color:currentColor}
+.pill.owed{color:var(--claret);border-color:currentColor}
+.pill.ok{color:var(--teal)}
+.snip{font-size:13px;color:var(--muted);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:16px 4px}
+.foot{color:var(--muted);font-size:13px;margin-top:20px}
+dialog{border:0;border-radius:12px;background:var(--card);color:var(--ink);padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100vh - 32px)}
+dialog::backdrop{background:rgba(20,12,10,.5)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font-size:20px;font-weight:800}
+.db{padding:16px 20px;overflow:auto;max-height:calc(100vh - 190px)}
+.df{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line)}
+.df .l{margin-right:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f.full{grid-column:1/-1}
+.f span{font-size:13px;color:var(--muted)}
+.f input,.f select,.f textarea{border:1.5px solid var(--line);background:var(--field);border-radius:8px;padding:9px 10px;font-size:16px}
+.f textarea{min-height:76px;resize:vertical}
+.chk{flex-direction:row;align-items:center;gap:10px;padding-top:22px}
+.chk input{width:20px;height:20px}
+.hs{grid-column:1/-1;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.hs .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hs .msg{font-size:13px;color:var(--muted)}
+.hs a{color:var(--teal);font-size:14px}
+.opt{border-top:1px solid var(--line);padding:10px 0 4px}
+.opt b{display:block;font-size:15px}
+.opt small{color:var(--muted);font-size:13px}
+.plist{list-style:none;margin:12px 0 0;padding:0}
+.plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.plist small{display:block;color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:760px){.wrap{padding:18px 16px 32px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.board{grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}.g2{grid-template-columns:minmax(0,1fr)}.bar input[type=search]{max-width:none;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title">Partner intros</h1>
+      <p class="sub" id="sub">Shared intro board · changes save for everyone</p>
+    </div>
+    <div class="acts" id="acts" hidden>
+      <button class="btn" id="bPool" hidden>Add from opt-in list</button>
+      <button class="btn pri" id="bNew">New intro</button>
+      <button class="btn ghost" id="bSet" hidden>Board settings</button>
+    </div>
+  </header>
+  <div id="notes"></div>
+  <section class="stats" id="stats" aria-label="Summary"></section>
+  <div class="bar">
+    <div class="seg" id="seg" role="group" aria-label="Who made the intro">
+      <button data-d="" aria-pressed="true">All</button>
+      <button data-d="to" aria-pressed="false" id="segTo">ShipInsure → partner</button>
+      <button data-d="from" aria-pressed="false" id="segFrom">Partner → ShipInsure</button>
+    </div>
+    <input type="search" id="q" placeholder="Search company, contact, notes" aria-label="Search">
+    <label><input type="checkbox" id="dead"> Show dead</label>
+  </div>
+  <main class="board" id="board"><div class="empty">Loading intros…</div></main>
+  <p class="foot" id="foot"></p>
+</div>
+
+<dialog id="dE">
+  <form id="fE">
+    <div class="dh"><h3 id="eT">Intro</h3><button class="btn ghost sm" type="button" data-close aria-label="Close">✕</button></div>
+    <div class="db g2">
+      <div class="hs" id="hsBox" hidden>
+        <div class="row">
+          <button class="btn sm" type="button" id="bHs">Sync from HubSpot</button>
+          <span class="msg" id="hsMsg">Finds the deal by company name, then fills contact, title, email, owner and stage.</span>
+          <a id="hsLink" target="_blank" rel="noopener" hidden>Open deal ↗</a>
+        </div>
+        <div id="hsRes"></div>
+      </div>
+      <label class="f"><span>Company</span><input name="company" required></label>
+      <label class="f"><span>Who made the intro</span><select name="dir"><option value="to" id="oTo">ShipInsure → partner</option><option value="from" id="oFrom">Partner → ShipInsure</option></select></label>
+      <label class="f"><span>Contact</span><input name="contact"></label>
+      <label class="f"><span>Title</span><input name="title"></label>
+      <label class="f"><span>Email</span><input name="email" type="email"></label>
+      <label class="f"><span>Status</span><select name="status" id="selS"></select></label>
+      <label class="f"><span>Intro date</span><input name="introDate" type="date"></label>
+      <label class="f"><span>Owner</span><input name="owner"></label>
+      <label class="f"><span>HubSpot deal stage</span><input name="dealStage"></label>
+      <label class="f"><span>Source</span><input name="source"></label>
+      <label class="f chk"><input type="checkbox" name="gift"><span>Gift card sent</span></label>
+      <label class="f full"><span>Notes · ShipInsure</span><textarea name="notesSI"></textarea></label>
+      <label class="f full"><span id="lNP">Notes · partner</span><textarea name="notesPartner"></textarea></label>
+    </div>
+    <div class="df">
+      <button class="btn sm l" type="button" id="bCopy">Copy intro email + mark sent</button>
+      <button class="btn sm" type="button" data-close>Cancel</button>
+      <button class="btn sm pri" type="submit" id="bSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dP">
+  <div class="dh"><h3>Add from opt-in list</h3><button class="btn ghost sm" type="button" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <label class="f"><span>Search</span><input type="search" id="pq" placeholder="Company or contact"></label>
+    <p class="msg" id="pMsg" style="color:var(--muted);font-size:14px"></p>
+    <ul class="plist" id="pList"></ul>
+  </div>
+</dialog>
+
+<dialog id="dS">
+  <form id="fS">
+    <div class="dh"><h3>Board settings</h3><button class="btn ghost sm" type="button" data-close aria-label="Close">✕</button></div>
+    <div class="db g2">
+      <label class="f"><span>Partner name</span><input name="partner" required placeholder="Passport"></label>
+      <label class="f"><span>Partner contact (first name)</span><input name="partnerContact" placeholder="Logan"></label>
+      <label class="f full"><span>Intro template · ShipInsure → partner (first line is the subject)</span><textarea name="tplTo" rows="8"></textarea></label>
+      <label class="f full"><span>Intro template · partner → ShipInsure</span><textarea name="tplFrom" rows="5"></textarea></label>
+      <p class="f full" style="color:var(--muted);font-size:13px;margin:0">Placeholders: {first} {contact} {company} {partner} {partnerContact} {title}</p>
+      <label class="f"><span>Opt-in list Google Sheet ID</span><input name="poolSheet"></label>
+      <label class="f"><span>Opt-in list range</span><input name="poolRange"></label>
+    </div>
+    <div class="df"><button class="btn sm" type="button" data-close>Cancel</button><button class="btn sm pri" type="submit">Save settings</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const STATUSES=['Requested','Approved','Intro Sent','Meeting Held','Re-Intro','Won','Dead'];
+const DEF={
+  tplTo:"Intro: {company} <> {partner}\nHey {first},\n\nMaking a quick intro to {partnerContact} at {partner}, one of our closest partners. I think there's a real fit for {company}.\n\n{partnerContact}, I'll let you take it from here.\n\nCheers,\nDrew",
+  tplFrom:"Thanks for the {company} intro\nThanks for connecting us with {company}, {partnerContact}! We'll take it from here and keep you posted.\n\nDrew",
+  poolSheet:"",
+  poolRange:"'SI Pre Opted List_FULL'!A3:D1200"
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');if(!m)return s||'';return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString(undefined,{month:'short',day:'numeric',year:m[1]===today().slice(0,4)?undefined:'numeric'})};
+
+const S={intros:[],cfg:null,cfgLoaded:false,loaded:false,dir:'',q:'',dead:false,edit:null,pool:null,me:null,canWrite:true,isOwner:false};
+let db=null,mcp=null,user=null,names={};
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+function note(id,html,err){let n=document.getElementById('n-'+id);if(!html){n?.remove();return}if(!n){n=document.createElement('div');n.id='n-'+id;$('#notes').append(n)}n.className='note'+(err?' err':'');n.innerHTML=html}
+const cfg=k=>(S.cfg&&S.cfg[k])||DEF[k]||'';
+const partner=()=>cfg('partner')||'Partner';
+
+// ── render ──
+function filtered(){const q=S.q.toLowerCase();return S.intros.filter(i=>(!S.dir||i.dir===S.dir)&&(!q||[i.company,i.contact,i.title,i.notesSI,i.notesPartner,i.owner].join(' ').toLowerCase().includes(q)))}
+const owed=i=>!i.gift&&(i.status==='Meeting Held'||i.status==='Won');
+function render(){
+  const p=partner();
+  $('#title').textContent=p+' × ShipInsure intros';
+  document.title=p+' intros';
+  $('#segTo').textContent=$('#oTo').textContent='ShipInsure → '+p;
+  $('#segFrom').textContent=$('#oFrom').textContent=p+' → ShipInsure';
+  $('#lNP').textContent='Notes · '+(cfg('partnerContact')||p);
+  if(!S.loaded)return;
+  const list=filtered(),mo=today().slice(0,7);
+  const st=[[list.filter(i=>i.status!=='Dead').length,'Active intros'],[list.filter(i=>(i.introDate||'').startsWith(mo)).length,'Intros sent this month'],[list.filter(i=>i.status==='Meeting Held'||i.status==='Won').length,'Meetings held'],[list.filter(owed).length,'Gift cards owed','warn']];
+  $('#stats').innerHTML=st.map(([n,l,c])=>`<div class="stat ${c||''}"><b>${n}</b><span>${l}</span></div>`).join('');
+  const cols=STATUSES.filter(s=>s!=='Dead'||S.dead);
+  $('#board').innerHTML=cols.map(s=>{
+    const it=list.filter(i=>i.status===s).sort((a,b)=>(b.introDate||'').localeCompare(a.introDate||'')||(a.company||'').localeCompare(b.company||''));
+    return `<section class="col" data-s="${esc(s)}"><h2><span>${esc(s)}</span><span>${it.length}</span></h2>${it.map(card).join('')||`<div class="empty">${S.canWrite?'Drag cards here':'None'}</div>`}</section>`}).join('');
+  const last=S.intros.reduce((a,i)=>(i.updatedAt||0)>(a.updatedAt||0)?i:a,{});
+  $('#foot').textContent=last.updatedAt?`Last change ${new Date(last.updatedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}${last.updatedBy&&names[last.updatedBy]?' by '+names[last.updatedBy]:''} · ${last.company||''}`:'';
+}
+function card(i){
+  const n=i.notesPartner||i.notesSI;
+  return `<button class="card" draggable="${S.canWrite}" data-id="${esc(i.id)}">
+    <div class="co">${esc(i.company)}</div>
+    ${i.contact||i.title?`<div class="who">${esc([i.contact,i.title].filter(Boolean).join(' · '))}</div>`:''}
+    <div class="meta">
+      <span class="pill ${i.dir==='from'?'from':'to'}">${i.dir==='from'?'From '+esc(partner()):'To '+esc(partner())}</span>
+      ${i.introDate?`<span class="pill">${esc(fmtD(i.introDate))}</span>`:''}
+      ${i.dealStage?`<span class="pill">${esc(i.dealStage)}</span>`:''}
+      ${i.gift?'<span class="pill ok">Gift card ✓</span>':owed(i)?'<span class="pill owed">Gift card owed</span>':''}
+    </div>
+    ${n?`<div class="snip">${esc(n)}</div>`:''}
+  </button>`;
+}
+async function resolveNames(){
+  if(!user)return;const ids=[...new Set(S.intros.map(i=>i.updatedBy).filter(Boolean))].filter(id=>!(id in names));
+  if(!ids.length)return;
+  try{const ps=await user.profiles(ids);ids.forEach(id=>names[id]=(ps[id]&&ps[id].name)||'');render()}catch(e){}
+}
+
+// ── writes ──
+function stamp(o){return {...o,updatedAt:Date.now(),...(S.me?{updatedBy:S.me}:{})}}
+async function save(id,fields){
+  try{
+    if(id)await db.doc('intros/'+id).update(stamp(fields));
+    else await db.collection('intros').doc().set(stamp({status:'Requested',dir:'to',gift:false,...fields}));
+    return true;
+  }catch(e){
+    if(e&&e.code==='invalid_argument'&&S.canWrite===null){S.canWrite=false;applyPerms()}
+    toast(e&&e.code==='quota_exceeded'?'The board is full: delete old dead intros first':'Couldn’t save: '+((e&&e.message)||'try again'));
+    return false;
+  }
+}
+
+// ── edit dialog ──
+$('#selS').innerHTML=STATUSES.map(s=>`<option>${s}</option>`).join('');
+const F=['company','dir','contact','title','email','status','introDate','owner','dealStage','source','gift','notesSI','notesPartner'];
+let hs={deals:[],dealId:'',dealUrl:''};
+function openEdit(i){
+  S.edit=i?i.id:null;const f=$('#fE').elements;
+  const d=i||{dir:S.dir||'to',status:'Requested',owner:'Drew',gift:false};
+  F.forEach(k=>{const el=f[k];if(el.type==='checkbox')el.checked=!!d[k];else el.value=d[k]??''});
+  F.forEach(k=>f[k].disabled=!S.canWrite);
+  $('#eT').textContent=i?i.company:'New intro';
+  $('#bCopy').hidden=!i||!S.canWrite;$('#bSave').hidden=!S.canWrite;
+  hs={deals:[],dealId:d.dealId||'',dealUrl:d.dealUrl||''};
+  $('#hsRes').innerHTML='';$('#hsMsg').textContent=hs.dealId?'Linked to a HubSpot deal. Sync again to refresh contact and stage.':'Finds the deal by company name, then fills contact, title, email, owner and stage.';
+  setLink(hs.dealUrl);
+  $('#dE').showModal();
+}
+function readForm(){const f=$('#fE').elements,o={};F.forEach(k=>{const el=f[k];o[k]=el.type==='checkbox'?el.checked:el.value.trim()});if(hs.dealId){o.dealId=hs.dealId;o.dealUrl=hs.dealUrl}return o}
+$('#fE').addEventListener('submit',async e=>{
+  e.preventDefault();if(!S.canWrite)return;
+  const o=readForm();if(!o.company){toast('Company is required');return}
+  $('#dE').close();if(await save(S.edit,o))toast(S.edit?'Saved':'Added '+o.company);
+});
+$('#bCopy').addEventListener('click',async()=>{
+  const o=readForm();
+  const tpl=o.dir==='from'?cfg('tplFrom'):cfg('tplTo');
+  const v={first:(o.contact||'').split(/\s+/)[0]||'there',contact:o.contact,company:o.company,partner:partner(),partnerContact:cfg('partnerContact')||'the team',title:o.title};
+  const [subj,...rest]=tpl.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m).split('\n');
+  const text=(o.email?'To: '+o.email+'\n':'')+'Subject: '+subj+'\n\n'+rest.join('\n').replace(/^\n+/,'');
+  let copied=true;try{await navigator.clipboard.writeText(text)}catch(e){copied=false}
+  if(['Requested','Approved','Re-Intro'].includes(o.status))o.status='Intro Sent';
+  if(o.status==='Intro Sent')o.introDate=today();
+  $('#dE').close();
+  if(await save(S.edit,o))toast((copied?'Intro email copied':'Copy blocked by the browser')+' · marked sent '+fmtD(o.introDate));
+});
+
+// ── HubSpot (viewer's own connector) ──
+const HS='HubSpot',GS='Google Sheets';
+const CI={userIntent:'Fill an intro card from a CRM deal',satisfaction:'NEUTRAL'};
+let stageMap=null;
+function setLink(u){const a=$('#hsLink');const ok=/^https:\/\//.test(u||'');a.hidden=!ok;a.href=ok?u:'#'}
+function mcpMsg(e,what){
+  const c=e&&e.code;
+  if(c==='server_not_connected'||c==='selection_required')return what+' isn’t connected for you. Check claude.ai Settings → Connectors.';
+  if(c==='needs_reauth')return 'Reconnect '+what+' in claude.ai Settings → Connectors.';
+  if(c==='approval_required')return 'This needs your approval. Click again and choose Allow.';
+  if(c==='not_in_manifest'||c==='blocked_by_policy')return what+' isn’t available on this page for you.';
+  if(c==='tool_error')return what+' returned an error: '+(e.message||'');
+  return 'Couldn’t reach '+what+'. Try again in a moment.';
+}
+const pay=r=>{let p=r&&r.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}return p||{}};
+async function stages(){
+  if(stageMap)return stageMap;
+  try{const p=pay(await mcp.callTool(HS,'get_properties',{objectType:'deals',propertyNames:['dealstage']},{cache:{staleTime:864e5,gcTime:864e5}}));
+    stageMap={};((p.results||[])[0]?.options||[]).forEach(o=>stageMap[o.value]=o.label);}catch(e){stageMap={}}
+  return stageMap;
+}
+$('#bHs').addEventListener('click',async()=>{
+  const f=$('#fE').elements,co=f.company.value.trim();
+  if(!co){$('#hsMsg').textContent='Enter a company first.';return}
+  const b=$('#bHs');b.disabled=true;$('#hsMsg').textContent='Searching HubSpot…';$('#hsRes').innerHTML='';
+  try{
+    const p=pay(await mcp.callTool(HS,'search_crm_objects',{objectType:'DEAL',query:co,properties:['dealname','dealstage','hubspot_owner_id','amount','hs_lastmodifieddate'],limit:8,sorts:[{propertyName:'hs_lastmodifieddate',direction:'DESCENDING'}],chatInsights:CI}));
+    const res=p.results||[];
+    if(!res.length){$('#hsMsg').textContent=`No HubSpot deal matches “${co}”. Try a shorter name.`;return}
+    const sm=await stages();
+    const oids=[...new Set(res.map(r=>Number(r.properties?.hubspot_owner_id)).filter(Boolean))];
+    let owners={};
+    if(oids.length){try{const o=pay(await mcp.callTool(HS,'search_owners',{ownerIds:oids}));(o.owners||[]).forEach(x=>owners[x.ownerId]=x.name)}catch(e){}}
+    const tmpl=String(p.urlTemplate||'').split('?')[0];
+    hs.deals=res.map(r=>{const q=r.properties||{};return{id:String(r.id),name:q.dealname||'',stage:sm[q.dealstage]||q.dealstage||'',owner:owners[q.hubspot_owner_id]||'',amount:q.amount||'',updated:(q.hs_lastmodifieddate||'').slice(0,10),url:tmpl?tmpl.replace('{id}',r.id):''}});
+    $('#hsMsg').textContent=`${hs.deals.length} deal${hs.deals.length>1?'s':''} found. Pick one:`;
+    $('#hsRes').innerHTML=hs.deals.map((d,i)=>`<div class="opt"><b>${esc(d.name)}</b><small>${esc([d.stage,d.owner,d.amount?'$'+Number(d.amount).toLocaleString():'',d.updated?'updated '+fmtD(d.updated):''].filter(Boolean).join(' · '))}</small><div class="row" style="margin-top:6px"><button class="btn sm" type="button" data-deal="${i}">Use this deal</button></div></div>`).join('');
+  }catch(e){$('#hsMsg').textContent=mcpMsg(e,'HubSpot')}
+  finally{b.disabled=false}
+});
+$('#hsRes').addEventListener('click',async e=>{
+  const f=$('#fE').elements;
+  const bd=e.target.closest('[data-deal]');
+  if(bd){
+    const d=hs.deals[+bd.dataset.deal];hs.dealId=d.id;hs.dealUrl=d.url;
+    if(d.stage)f.dealStage.value=d.stage;if(d.owner)f.owner.value=d.owner.split(' ')[0];
+    setLink(d.url);$('#hsMsg').textContent='Loading contacts on “'+d.name+'”…';$('#hsRes').innerHTML='';
+    try{
+      const p=pay(await mcp.callTool(HS,'search_crm_objects',{objectType:'CONTACT',filterGroups:[{associatedWith:[{objectType:'deals',operator:'EQUAL',objectIdValues:[Number(d.id)]}]}],properties:['firstname','lastname','jobtitle','email'],limit:25,chatInsights:CI}));
+      const cs=(p.results||[]).map(r=>{const q=r.properties||{};return{name:[q.firstname,q.lastname].filter(Boolean).join(' '),title:q.jobtitle||'',email:q.email||''}})
+        .filter(c=>!/no-?reply|autoreply|auto-reply/i.test(c.email+' '+c.name)).sort((a,b)=>(b.title?1:0)-(a.title?1:0));
+      hs.contacts=cs;
+      if(!cs.length){$('#hsMsg').textContent=`Filled stage and owner from “${d.name}”. No contacts on this deal. Review, then Save.`;return}
+      $('#hsMsg').textContent=`Filled stage and owner from “${d.name}”. Pick the contact:`;
+      $('#hsRes').innerHTML='<div class="row" style="margin-top:8px">'+cs.slice(0,12).map((c,i)=>`<button class="btn sm" type="button" data-c="${i}">${esc(c.name||c.email)}${c.title?' · '+esc(c.title):''}</button>`).join('')+'</div>';
+    }catch(err){$('#hsMsg').textContent='Filled stage and owner. '+mcpMsg(err,'HubSpot')}
+    return;
+  }
+  const bc=e.target.closest('[data-c]');
+  if(bc){const c=hs.contacts[+bc.dataset.c];if(c.name)f.contact.value=c.name;if(c.title)f.title.value=c.title;if(c.email)f.email.value=c.email;
+    $('#hsRes').innerHTML='';$('#hsMsg').textContent='Filled from HubSpot: '+(c.name||c.email)+'. Review, then Save.'}
+});
+
+// ── opt-in list (viewer's Google Sheets connector) ──
+async function loadPool(){
+  $('#pMsg').textContent='Loading the opt-in list…';$('#pList').innerHTML='';
+  try{
+    const p=pay(await mcp.callTool(GS,'get_values',{spreadsheetId:cfg('poolSheet'),range:cfg('poolRange')},{cache:{staleTime:6e5,gcTime:36e5}}));
+    S.pool=(p.values||[]).filter(r=>r[1]).map(r=>({source:r[0]||'Pre Opt-In',company:String(r[1]).trim(),contact:String(r[2]||''),title:String(r[3]||'')}));
+    renderPool();
+  }catch(e){$('#pMsg').textContent=mcpMsg(e,'Google Sheets')}
+}
+function renderPool(){
+  if(!S.pool)return;
+  const taken=new Set(S.intros.map(i=>(i.company||'').toLowerCase())),q=$('#pq').value.toLowerCase();
+  const left=S.pool.filter(x=>!taken.has(x.company.toLowerCase()));
+  const it=left.filter(x=>!q||(x.company+' '+x.contact).toLowerCase().includes(q)).slice(0,150);
+  $('#pMsg').textContent=`${left.length} on the opt-in list who aren’t on this board yet`;
+  $('#pList').innerHTML=it.map(x=>`<li><div><b>${esc(x.company)}</b><small>${esc([x.contact,x.title].filter(Boolean).join(' · '))}</small></div><button class="btn sm" type="button" data-p="${esc(x.company)}">Add</button></li>`).join('')||'<li>No matches</li>';
+}
+$('#bPool').addEventListener('click',()=>{$('#pq').value='';$('#dP').showModal();S.pool?renderPool():loadPool()});
+$('#pq').addEventListener('input',renderPool);
+$('#pList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-p]');if(!b)return;const x=S.pool.find(p=>p.company===b.dataset.p);if(!x)return;
+  b.disabled=true;if(await save(null,{company:x.company,contact:x.contact,title:x.title,source:'Pre Opt-In',dir:'to',status:'Requested',owner:'Drew'}))toast('Added '+x.company);
+});
+
+// ── settings ──
+$('#bSet').addEventListener('click',()=>{const f=$('#fS').elements;['partner','partnerContact','tplTo','tplFrom','poolSheet','poolRange'].forEach(k=>f[k].value=cfg(k));$('#dS').showModal()});
+$('#fS').addEventListener('submit',async e=>{
+  e.preventDefault();const f=$('#fS').elements,o={};['partner','partnerContact','tplTo','tplFrom','poolSheet','poolRange'].forEach(k=>o[k]=f[k].value.trim());
+  if(!o.partner)return;$('#dS').close();
+  try{await db.doc('config/board').set({...(S.cfg||{}),...o});S.pool=null;toast('Settings saved')}catch(err){toast('Couldn’t save settings')}
+});
+
+// ── board interactions ──
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
+$('#board').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){const i=S.intros.find(x=>x.id===c.dataset.id);if(i)openEdit(i)}});
+$('#board').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c&&S.canWrite)e.dataTransfer.setData('text/plain',c.dataset.id)});
+$('#board').addEventListener('dragover',e=>{const c=e.target.closest('.col');if(!c||!S.canWrite)return;e.preventDefault();document.querySelectorAll('.col.drop').forEach(x=>x!==c&&x.classList.remove('drop'));c.classList.add('drop')});
+$('#board').addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c&&!c.contains(e.relatedTarget))c.classList.remove('drop')});
+$('#board').addEventListener('drop',async e=>{
+  const c=e.target.closest('.col');if(!c)return;e.preventDefault();c.classList.remove('drop');
+  const i=S.intros.find(x=>x.id===e.dataTransfer.getData('text/plain'));const s=c.dataset.s;
+  if(!i||i.status===s)return;const o={status:s};if(s==='Intro Sent'&&!i.introDate)o.introDate=today();
+  if(await save(i.id,o))toast(i.company+' → '+s);
+});
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.dir=b.dataset.d;$('#seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
+$('#dead').addEventListener('change',e=>{S.dead=e.target.checked;render()});
+$('#bNew').addEventListener('click',()=>openEdit(null));
+
+function applyPerms(){
+  $('#acts').hidden=!S.canWrite&&!S.isOwner;
+  $('#bNew').hidden=!S.canWrite;
+  $('#bSet').hidden=!S.isOwner;
+  $('#bPool').hidden=!(S.canWrite&&mcp);
+  $('#hsBox').hidden=!(S.canWrite&&mcp);
+  if(S.canWrite===false)note('ro','You can view this board. Ask the owner for edit access to change it.');
+  render();
+}
+
+// ── boot ──
+render();
+(async()=>{
+  const use=window.claude&&window.claude.use;
+  if(!use){S.loaded=true;$('#board').innerHTML='<div class="empty">Open this board on claude.ai to see the shared intros.</div>';return}
+  [db,user]=await Promise.all([use('db'),use('user')]);
+  if(!db){$('#board').innerHTML='<div class="empty">Sign in to claude.ai to see this board.</div>';return}
+  if(user){try{S.isOwner=!!(await user.isOwner());const cw=await user.can('data.write');S.canWrite=cw===null?true:cw;S.me=await user.id()}catch(e){}}
+  applyPerms();
+  const timer=setTimeout(()=>{if(!S.loaded)note('slow','The board is taking a while to load. It will appear as soon as the data arrives.')},10000);
+  db.doc('config/board').onSnapshot(s=>{S.cfg=s.exists?s.data():null;if(!s.metadata.fromCache){S.cfgLoaded=true;
+      note('setup',!s.exists&&S.isOwner?'Set the partner for this board in <b>Board settings</b> to get started.':'')}render()},()=>{});
+  db.collection('intros').onSnapshot(s=>{
+    S.intros=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(!s.metadata.fromCache||s.size){S.loaded=true;clearTimeout(timer);note('slow','')}
+    render();resolveNames();if($('#dP').open)renderPool();
+  },e=>{clearTimeout(timer);S.loaded=true;note('err','The board’s data can’t be reached right now.',true);render()});
+  mcp=await use('mcp');applyPerms();
+})();
+}
+</script>
+</body>
+</html>
