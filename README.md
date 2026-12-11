@@ -1,45 +1,39 @@
 # Partner Intros
 
-A one-page board for tracking partner intros (Passport and any future partner).
-The Google Sheet is still the database — this page just makes it faster to work.
+One board per partner (Passport, Hawke, AfterShip, Faver, DigitalGenius) that reads and writes
+**each partner's own intro sheet in its existing format**. The MAIN BUILD hub keeps pulling from
+those sheets with IMPORTRANGE, so nothing about the hub changes.
 
-- **Board** grouped by status: Requested → Approved → Intro Sent → Meeting Held → Re-Intro → Won / Dead
-- **Two directions:** *We intro → partner* and *Partner intros → us*
-- **Add from opt-in list:** pulls from the `SI Pre Opted List_FULL` tab, hides anyone already on the board
-- **Copy intro email + mark sent:** fills your template, copies it, sets status and intro date
-- **Sync from HubSpot** (in each intro): finds the deal by company name, lets you pick the contact, and fills Contact, Title, Email, Owner and Deal Stage
-- **Drag cards** between columns to change status
-- **Stats:** active intros, intros sent this month, meetings held, gift cards owed
+- **Partner links, no login.** Each partner gets a private link (`…/#k=KEY`) that only opens their own intros.
+- **Board** by stage: To do → Intro made → Demo → Live (→ No go). Cards keep the sheet's exact status (e.g. `Demo — Met, Please Re-Intro`). Dragging a card sets the matching status from the sheet's dropdown.
+- **Two directions:** ShipInsure → partner, and partner → ShipInsure.
+- **ShipInsure-only extras** (admin key): partner switcher, *Add from opt-in list*, *Sync from HubSpot* (fills Contact and Position, shows the deal stage and link), *Copy intro email + mark made*, and the partner links.
 
-No data lives in this repo. With no connection set, the page shows made-up demo data.
+No data lives in this repo. With no key set, the page shows made-up demo data.
 
-## Sheet layout
+## What it writes where
 
-Everything reads and writes the **Intros** tab:
+| Partner | Sheet layout | Board reads |
+|---|---|---|
+| Passport | Logan's sheet: `Passport Wishlist Sync` (manual rows above the `[above = …]` marker), `ShipInsure Wishlist Sync`, `SI Pre Opted List_FULL` | ShipInsure → Passport = manual wishlist rows + opt-in rows with **In Wishlist?** ticked. Passport → ShipInsure = `ShipInsure Wishlist Sync`. *Add from opt-in list* ticks **In Wishlist?**, which feeds Logan's automated wishlist. |
+| Hawke, AfterShip, Faver, DigitalGenius | One tab with three stacked blocks, each starting with a `Company` header row | Block 1 = partner → ShipInsure, block 2 = ShipInsure → partner, block 3 = opt-in list (on the board once it has a status or intro date). |
 
-| ID | Partner | Direction | Company | Contact | Title | Source | Status | Intro Date | Gift Card | Owner | Notes (ShipInsure) | Notes (Partner) | Updated | Email | HubSpot Deal ID | Deal Stage |
+Columns are matched by header name, so `Notes`, `Notes (Drew)`, `Notes (Logan)`, `Intro Made` (checkbox) and `Intro Made Date` all work. Tab names and block order live in `PARTNERS` at the top of `Code.gs`. Sheet IDs are `SHEET_ID` placeholders here; keep the real ones out of git.
 
-Logan can keep editing the sheet directly; the board picks up changes on Refresh.
+## One-time setup
 
-## One-time setup (about 5 minutes)
+1. Go to [script.google.com](https://script.google.com) → **New project** (a standalone script, signed in as the account that can edit all partner sheets).
+2. Paste [`apps-script/Code.gs`](apps-script/Code.gs) into `Code.gs` and fill in each `SHEET_ID`. Save.
+3. Pick **makeKeys** in the function menu → **Run** → approve permissions. This creates your admin key and one key per partner.
+4. **Deploy → New deployment → Web app** → Execute as **Me**, Who has access **Anyone** → copy the Web app URL.
+5. Open the board → **Settings** → paste the URL and your admin key (from the makeKeys log) → Save. Reopen Settings to get every partner's link, then send each partner their own.
 
-1. Open the **Drew//Logan | Partner Intros** sheet → **Extensions → Apps Script**.
-2. Replace the contents of `Code.gs` with [`apps-script/Code.gs`](apps-script/Code.gs). Save.
-3. **Project Settings (gear) → Script properties → Add**: `TOKEN` = a long random string.
-4. **Deploy → New deployment → Web app**
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-   - Deploy, approve the Google permissions prompt, copy the **Web app URL**.
-5. Open the board → **Settings** → paste the URL and the token → Save.
+Optional: set `DEFAULT_API_URL` in `index.html` to the Web app URL so partner links don't need to carry it.
 
 ### HubSpot sync (optional)
 
-1. HubSpot → **Settings → Integrations → Private Apps → Create a private app**.
-   Scopes: `crm.objects.deals.read`, `crm.objects.contacts.read`, `crm.objects.owners.read`.
-2. Copy its access token → in Apps Script **Script properties** add `HUBSPOT_TOKEN` = that token.
-3. Deploy a new version (Manage deployments → Edit → New version).
+1. HubSpot → **Settings → Integrations → Private Apps → Create**. Scopes: `crm.objects.deals.read`, `crm.objects.contacts.read`, `crm.objects.owners.read`.
+2. In Apps Script **Project Settings → Script properties**, add `HUBSPOT_TOKEN`.
 
-The token stays in Apps Script; the board never sees it. Sync fills the form only — nothing is saved until you click **Save**.
-
-Anyone who uses the board needs the URL **and** the token; share them directly, not in this repo.
+Keys and tokens stay in Script properties, never in this repo. Anyone with a partner link can edit that partner's intros; to revoke every link, run **makeKeys** again.
 After editing `Code.gs`, use **Deploy → Manage deployments → Edit → New version** so the URL stays the same.

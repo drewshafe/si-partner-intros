@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Partner Intros</title>
+<title>Partner intros</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232f5bea'/><path d='M9 16h14M17 10l6 6-6 6' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
 :root {
@@ -99,14 +99,14 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
   .toolbar input[type=search] { min-width: 0; max-width: none; width: 100%; }
 }
 </style>
-</head>
 <body>
 <header>
-  <h1>Partner Intros <span class="tag" id="modeTag">Demo</span></h1>
+  <h1><span id="boardTitle">Partner intros</span> <span class="tag" id="modeTag">Demo</span></h1>
   <div class="actions">
-    <button class="btn" id="btnPool">Add from opt-in list</button>
+    <select id="partnerPick" class="btn" aria-label="Partner" hidden></select>
+    <button class="btn" id="btnPool" hidden>Add from opt-in list</button>
     <button class="btn primary" id="btnNew">New intro</button>
-    <button class="btn ghost" id="btnRefresh" title="Reload from sheet">Refresh</button>
+    <button class="btn ghost" id="btnRefresh" title="Reload from the sheet">Refresh</button>
     <button class="btn ghost" id="btnSettings">Settings</button>
   </div>
 </header>
@@ -115,12 +115,11 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
 <div class="toolbar">
   <div class="seg" id="dirSeg" role="group" aria-label="Direction">
     <button data-dir="" aria-pressed="true">All</button>
-    <button data-dir="To Partner" aria-pressed="false">We intro → partner</button>
-    <button data-dir="From Partner" aria-pressed="false">Partner intros → us</button>
+    <button data-dir="to" aria-pressed="false" id="segTo">ShipInsure → partner</button>
+    <button data-dir="from" aria-pressed="false" id="segFrom">Partner → ShipInsure</button>
   </div>
-  <select id="partnerFilter" aria-label="Partner"></select>
   <input type="search" id="search" placeholder="Search company, contact, notes…">
-  <label><input type="checkbox" id="showDead"> Show dead</label>
+  <label><input type="checkbox" id="showDead"> Show no-gos</label>
 </div>
 <main class="board" id="board"></main>
 
@@ -128,29 +127,24 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
   <form method="dialog" id="editForm">
     <div class="dlg-head"><h3 id="editTitle">Intro</h3><button class="btn ghost" type="button" onclick="this.closest('dialog').close('cancel')" aria-label="Close">✕</button></div>
     <div class="dlg-body grid2">
-      <div class="hs-box">
+      <div class="hs-box" id="hsBox">
         <div class="hs-row">
           <button class="btn" type="button" id="btnHubspot">Sync from HubSpot</button>
-          <span class="hs-msg" id="hsMsg">Finds the deal by company name and fills contact, title, email, owner and stage.</span>
+          <span class="hs-msg" id="hsMsg">Finds the deal by company name and fills contact and title.</span>
           <a id="hsLink" target="_blank" rel="noopener" hidden>Open deal in HubSpot ↗</a>
         </div>
         <div id="hsResults"></div>
       </div>
-      <input type="hidden" name="HubSpot Deal ID">
-      <label class="field"><span>Company</span><input name="Company" required></label>
-      <label class="field"><span>Partner</span><input name="Partner" list="partnerList"></label>
-      <label class="field"><span>Contact</span><input name="Contact"></label>
-      <label class="field"><span>Title</span><input name="Title"></label>
-      <label class="field"><span>Direction</span><select name="Direction"><option>To Partner</option><option>From Partner</option></select></label>
-      <label class="field"><span>Status</span><select name="Status" id="statusSelect"></select></label>
-      <label class="field"><span>Intro date</span><input type="date" name="Intro Date"></label>
-      <label class="field"><span>Email</span><input type="email" name="Email"></label>
-      <label class="field"><span>Deal stage (HubSpot)</span><input name="Deal Stage"></label>
-      <label class="field"><span>Owner</span><input name="Owner"></label>
-      <label class="field"><span>Source</span><input name="Source"></label>
-      <label class="field check"><input type="checkbox" name="Gift Card"><span>Gift card sent</span></label>
-      <label class="field full"><span>Notes (ShipInsure)</span><textarea name="Notes (ShipInsure)"></textarea></label>
-      <label class="field full"><span>Notes (Partner)</span><textarea name="Notes (Partner)"></textarea></label>
+      <label class="field full" id="dirField"><span>Direction</span><select name="dir"><option value="to" id="optTo">ShipInsure → partner</option><option value="from" id="optFrom">Partner → ShipInsure</option></select></label>
+      <label class="field"><span>Company</span><input name="company" required></label>
+      <label class="field"><span>Status</span><select name="status" id="statusSelect"></select></label>
+      <label class="field"><span>Contact</span><input name="contact"></label>
+      <label class="field"><span>Position</span><input name="title"></label>
+      <label class="field" id="dateField"><span>Intro made (date)</span><input type="date" name="introDate"></label>
+      <label class="field check" id="madeField"><input type="checkbox" name="introMade"><span>Intro made</span></label>
+      <label class="field check"><input type="checkbox" name="gift"><span>Gift card sent</span></label>
+      <label class="field full"><span id="notesSILabel">Notes</span><textarea name="notesSI"></textarea></label>
+      <label class="field full" id="notesPartnerField"><span id="notesPartnerLabel">Notes (partner)</span><textarea name="notesPartner"></textarea></label>
     </div>
     <div class="dlg-foot">
       <div class="left"><button class="btn" type="button" id="btnDraft">Copy intro email + mark sent</button></div>
@@ -159,15 +153,12 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
     </div>
   </form>
 </dialog>
-<datalist id="partnerList"></datalist>
 
 <dialog id="dlgPool">
   <div class="dlg-head"><h3>Add from opt-in list</h3><button class="btn ghost" id="poolClose" aria-label="Close">✕</button></div>
   <div class="dlg-body">
-    <div class="grid2">
-      <label class="field"><span>Partner</span><input id="poolPartner" list="partnerList" value="Passport"></label>
-      <label class="field"><span>Search</span><input type="search" id="poolSearch" placeholder="Company or contact"></label>
-    </div>
+    <p style="margin-top:0;color:var(--muted)" id="poolHint">Opt-in merchants on this partner’s sheet that aren’t on the board yet.</p>
+    <label class="field"><span>Search</span><input type="search" id="poolSearch" placeholder="Company or contact"></label>
     <ul class="pool-list" id="poolList"></ul>
   </div>
 </dialog>
@@ -176,12 +167,15 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
   <form method="dialog" id="settingsForm">
     <div class="dlg-head"><h3>Settings</h3><button class="btn ghost" type="button" onclick="this.closest('dialog').close('cancel')" aria-label="Close">✕</button></div>
     <div class="dlg-body">
-      <p style="margin-top:0;color:var(--muted)">These stay in this browser only. Leave the URL blank to use demo data.</p>
+      <p style="margin-top:0;color:var(--muted)">Saved in this browser only. Leave both blank to see demo data.</p>
       <label class="field"><span>Apps Script web app URL</span><input name="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
-      <label class="field" style="margin-top:10px"><span>Access token</span><input name="token" type="password" autocomplete="off"></label>
-      <label class="field" style="margin-top:10px"><span>Intro template — we intro → partner</span><textarea name="tplTo" rows="7"></textarea></label>
-      <label class="field" style="margin-top:10px"><span>Intro template — partner intros → us (thank-you / follow-up)</span><textarea name="tplFrom" rows="5"></textarea></label>
-      <p style="color:var(--muted);font-size:12px">Placeholders: {first} {contact} {company} {partner} {title}. First line is the subject.</p>
+      <label class="field" style="margin-top:10px"><span>Key</span><input name="key" type="password" autocomplete="off"></label>
+      <div id="adminSettings">
+        <label class="field" style="margin-top:10px"><span>Intro email — ShipInsure → partner</span><textarea name="tplTo" rows="7"></textarea></label>
+        <label class="field" style="margin-top:10px"><span>Thank-you email — partner → ShipInsure</span><textarea name="tplFrom" rows="5"></textarea></label>
+        <p style="color:var(--muted);font-size:12px">Placeholders: {first} {contact} {company} {partner} {partnerContact} {title}. The first line is the subject.</p>
+        <div id="linksBox"></div>
+      </div>
     </div>
     <div class="dlg-foot"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="save">Save</button></div>
   </form>
@@ -192,342 +186,357 @@ dialog::backdrop { background: rgba(10,12,16,.45); }
 <script>
 (() => {
   'use strict';
-  const STATUSES = ['Requested', 'Approved', 'Intro Sent', 'Meeting Held', 'Re-Intro', 'Won', 'Dead'];
+  // Set this once after deploying the Apps Script, so partner links only need a key.
+  const DEFAULT_API_URL = '';
+
+  const COLS = [
+    { key: 'todo', label: 'To do' },
+    { key: 'sent', label: 'Intro made' },
+    { key: 'meeting', label: 'Demo' },
+    { key: 'won', label: 'Live' },
+    { key: 'dead', label: 'No go' }
+  ];
+  // Status written to the sheet when a card is dragged into a column (first one the sheet allows).
+  const DROP_STATUS = {
+    todo: ['NEW', 'Yes, intro!', 'Please Re-Intro'],
+    sent: ['Intro Completed', 'Awaiting merchant reply', 'Follow Up Completed'],
+    meeting: ['Demo — Met', 'Demo Met', 'Demo — Booked'],
+    won: ['Live! — SI intro related', 'Implementing', 'Live'],
+    dead: ['No Go — Contact Not Interested', 'No Go', 'No Go — No Intro Needed']
+  };
+  function bucket(i) {
+    const s = String(i.status || '').toLowerCase();
+    if (/no go|dead|lost/.test(s)) return 'dead';
+    if (/live|implement|won/.test(s)) return 'won';
+    if (/re-?intro/.test(s)) return 'todo';
+    if (/demo|meeting|\bmet\b/.test(s)) return 'meeting';
+    if (/completed|awaiting|sent|follow/.test(s)) return 'sent';
+    return i.introMade || i.introDate ? 'sent' : 'todo';
+  }
+
   const DEFAULT_TPL_TO = `Intro: {company} <> {partner}
 Hey {first},
 
-Making a quick intro to my friends at {partner} — they're one of our closest partners and I think there's a real fit for {company}.
+Making a quick intro to {partnerContact} at {partner}, one of our closest partners. I think there's a real fit for {company}.
 
 I'll let them take it from here. Happy to help however I can.
 
 Cheers,
 Drew`;
   const DEFAULT_TPL_FROM = `Thanks for the {company} intro
-Thanks for connecting us with {company}! We'll take it from here and keep you posted.
+Thanks {partnerContact} for connecting us with {company}! We'll take it from here and keep you posted.
 
 Drew`;
 
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('pi.' + k); return v === null ? d : v; } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('pi.' + k, v); } catch {} }
+    get(k, d) { try { const v = localStorage.getItem('pi2.' + k); return v === null ? d : v; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('pi2.' + k, v); } catch {} }
   };
-  const cfg = () => ({ url: store.get('url', '').trim(), token: store.get('token', '') });
-  const isDemo = () => !cfg().url;
+  // A partner link looks like …/#k=KEY (optionally &u=SCRIPT_URL). The hash never reaches a server.
+  (function readHash() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('k')) store.set('key', h.get('k'));
+    if (h.get('u')) store.set('url', h.get('u'));
+    if (h.get('k') || h.get('u')) history.replaceState(null, '', location.pathname + location.search);
+  })();
+  const cfg = () => ({ url: (store.get('url', '') || DEFAULT_API_URL).trim(), key: store.get('key', '') });
+  const isDemo = () => !cfg().url || !cfg().key;
 
-  const state = { intros: [], pool: [], dir: '', partner: '', q: '', showDead: false, editing: null };
+  const state = { data: null, partner: store.get('partner', ''), dir: '', q: '', showDead: false, editing: null };
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const P = () => state.data?.partner || { name: 'Partner', contact: '' };
+  const admin = () => !!state.data?.admin;
 
   // ── API ─────────────────────────────────────────────────────────────
   async function api(action, payload = {}) {
     if (isDemo()) return demoApi(action, payload);
-    const { url, token } = cfg();
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, action, ...payload }) });
+    const { url, key } = cfg();
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key, action, partner: state.partner, ...payload }) });
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     return data;
   }
 
-  const demo = {
-    intros: [
-      { ID: '1', Partner: 'Passport', Direction: 'To Partner', Company: 'Northwind Goods', Contact: 'Sample Contact', Title: 'Co-founder', Source: 'Pre Opt-In', Status: 'Intro Sent', 'Intro Date': '2026-11-20', 'Gift Card': false, Owner: 'Drew', 'Notes (ShipInsure)': '', 'Notes (Partner)': '' },
-      { ID: '2', Partner: 'Passport', Direction: 'To Partner', Company: 'Acme Protein', Contact: 'Sample Contact', Title: 'VP Growth', Source: 'Pre Opt-In', Status: 'Meeting Held', 'Intro Date': '2026-10-01', 'Gift Card': true, Owner: 'Drew', 'Notes (ShipInsure)': 'Meeting again next week', 'Notes (Partner)': '' },
-      { ID: '3', Partner: 'Passport', Direction: 'To Partner', Company: 'Sunny Swim', Contact: 'Sample Contact', Title: 'VP Digital', Source: 'Pre Opt-In', Status: 'Re-Intro', 'Intro Date': '', 'Gift Card': true, Owner: 'Drew', 'Notes (ShipInsure)': '', 'Notes (Partner)': 'Went quiet after first call' },
-      { ID: '4', Partner: 'Passport', Direction: 'To Partner', Company: 'Example Shoe Co', Contact: 'Sample Contact', Title: 'COO', Source: 'Pre Opt-In', Status: 'Meeting Held', 'Intro Date': '2026-06-09', 'Gift Card': false, Owner: 'Drew', 'Notes (ShipInsure)': '', 'Notes (Partner)': '' },
-      { ID: '5', Partner: 'Passport', Direction: 'From Partner', Company: 'Demo Apparel', Contact: '', Title: '', Source: 'Passport customer', Status: 'Approved', 'Intro Date': '', 'Gift Card': false, Owner: '', 'Notes (ShipInsure)': '', 'Notes (Partner)': 'Rep is working' },
-      { ID: '6', Partner: 'Passport', Direction: 'From Partner', Company: 'Sample Cases', Contact: '', Title: '', Source: 'Passport customer', Status: 'Intro Sent', 'Intro Date': '', 'Gift Card': true, Owner: '', 'Notes (ShipInsure)': '', 'Notes (Partner)': 'Rep is working' },
-      { ID: '7', Partner: 'Partner B', Direction: 'To Partner', Company: 'Test Snacks', Contact: 'Sample Contact', Title: 'VP Marketing', Source: 'Pre Opt-In', Status: 'Requested', 'Intro Date': '', 'Gift Card': false, Owner: 'Drew', 'Notes (ShipInsure)': '', 'Notes (Partner)': '' }
-    ],
-    pool: [
-      { Source: 'Pre-opt-in', Company: 'Example Outfitters', Contact: 'Sample Contact', Title: 'Ops Manager' },
-      { Source: 'Pre-opt-in', Company: 'Demo Basics', Contact: 'Sample Contact', Title: 'CX Manager' },
-      { Source: 'Pre-opt-in', Company: 'Sample Sports', Contact: 'Sample Contact', Title: 'Director of Marketing' }
-    ]
-  };
+  // Demo data: made-up merchants, same shape the script returns.
+  const demo = (() => {
+    const f = { notesSI: true, notesPartner: true, introDate: false, introMade: true };
+    const row = (id, dir, company, contact, title, status, extra = {}) => ({ id, dir, company, contact, title, status, source: '', notesSI: '', notesPartner: '', gift: false, introMade: false, pool: false, fields: f, ...extra });
+    return {
+      intros: [
+        row('to|5', 'to', 'Northwind Goods', 'Sample Contact', 'Co-founder', 'Intro Completed', { introMade: true }),
+        row('to|6', 'to', 'Acme Protein', 'Sample Contact', 'VP Growth', 'Demo — Met', { introMade: true, gift: true, notesSI: 'Meeting again next week' }),
+        row('to|7', 'to', 'Sunny Swim', 'Sample Contact', 'VP Digital', 'Please Re-Intro', { introMade: true, notesPartner: 'Went quiet after first call' }),
+        row('pool|3', 'to', 'Example Shoe Co', 'Sample Contact', 'COO', 'Yes, intro!', { pool: true, source: 'Pre Opt-In' }),
+        row('from|3', 'from', 'Demo Apparel', '', '', 'Yes, intro!', { source: 'Partner Customer', notesPartner: 'Rep is working' }),
+        row('from|4', 'from', 'Sample Cases', '', '', 'Intro Completed', { source: 'Partner Customer', introMade: true, gift: true })
+      ],
+      pool: [
+        { company: 'Example Outfitters', contact: 'Sample Contact', title: 'Ops Manager' },
+        { company: 'Demo Basics', contact: 'Sample Contact', title: 'CX Manager' }
+      ]
+    };
+  })();
   async function demoApi(action, p) {
     await new Promise(r => setTimeout(r, 120));
-    if (action === 'list') {
-      const taken = new Set(demo.intros.map(i => i.Company.toLowerCase()));
-      return { intros: structuredClone(demo.intros), pool: demo.pool.filter(x => !taken.has(x.Company.toLowerCase())) };
+    if (action === 'list') return { partner: { slug: 'demo', name: 'Partner', contact: 'Sam' }, admin: true, hubspot: true,
+      partners: [{ slug: 'demo', name: 'Partner' }], statuses: ['NEW', 'Yes, intro!', 'Intro Completed', 'Please Re-Intro', 'Demo — Booked', 'Demo — Met', 'Implementing', 'Live! — SI intro related', 'No Go — Contact Not Interested'],
+      intros: structuredClone(demo.intros), pool: structuredClone(demo.pool) };
+    if (action === 'update') { Object.assign(demo.intros.find(x => x.id === p.id), p.fields); return { ok: true }; }
+    if (action === 'add') { demo.intros.push({ ...demo.intros[0], id: p.dir + '|' + Date.now(), dir: p.dir, gift: false, introMade: false, notesSI: '', notesPartner: '', pool: false, ...p.fields }); return { ok: true }; }
+    if (action === 'addPool') {
+      const x = demo.pool.find(y => y.company === p.company); demo.pool = demo.pool.filter(y => y !== x);
+      demo.intros.push({ ...demo.intros[3], id: 'pool|' + Date.now(), ...x, status: 'NEW' }); return { ok: true };
     }
-    if (action === 'add') {
-      const id = String(Math.max(0, ...demo.intros.map(i => +i.ID)) + 1);
-      const intro = { Partner: 'Passport', Direction: 'To Partner', Status: 'Requested', 'Gift Card': false, ...p.row, ID: id, Updated: today() };
-      demo.intros.push(intro); return { ok: true, intro: structuredClone(intro) };
-    }
+    if (action === 'links') return { links: [{ name: 'Partner', key: 'demo-key' }] };
     if (action === 'hubspot') {
-      await new Promise(r => setTimeout(r, 300));
       const co = p.company || 'Demo Co';
-      return { deals: [
-        { id: '1001', name: co + ' - New Deal', stage: 'Presentation Scheduled', owner: 'Drew Sample', amount: '67500', updated: today(), url: '',
-          contacts: [{ name: 'Jordan Example', title: 'VP of Growth', email: 'jordan@example.com' }, { name: 'Casey Example', title: 'Head of Ops', email: 'casey@example.com' }] },
-        { id: '1002', name: co + ' — Renewal', stage: 'Appointment Scheduled', owner: 'Alex Sample', amount: '', updated: '2026-11-02', url: '', contacts: [] }
-      ].slice(0, p.dealId ? 1 : 2) };
-    }
-    if (action === 'update') {
-      const i = demo.intros.find(x => x.ID === String(p.id));
-      Object.assign(i, p.fields, { Updated: today() }); return { ok: true, intro: structuredClone(i) };
+      return { deals: [{ id: '1001', name: co + ' - New Deal', stage: 'Demo Completed', owner: 'Drew Sample', amount: '67500', updated: today(), url: '',
+        contacts: [{ name: 'Jordan Example', title: 'VP of Growth', email: 'jordan@example.com' }, { name: 'Casey Example', title: 'Head of Ops', email: '' }] }] };
     }
   }
 
   // ── Load / save ─────────────────────────────────────────────────────
   async function load() {
     $('#modeTag').textContent = isDemo() ? 'Demo data' : 'Live · Google Sheet';
-    banner(isDemo() ? 'Showing demo data. Open <b>Settings</b> and paste the Apps Script URL + token to connect the sheet.' : '');
+    banner(isDemo() ? 'Showing demo data. Open your partner link, or add the script URL and key in <b>Settings</b>.' : '');
     try {
-      const data = await api('list');
-      state.intros = data.intros.map(normalize);
-      state.pool = data.pool || [];
+      state.data = await api('list');
+      if (state.data.admin) { state.partner = state.data.partner.slug; store.set('partner', state.partner); }
+      applyChrome();
       render();
     } catch (e) {
-      banner('Couldn’t load the sheet: ' + esc(e.message) + '. Check the URL and token in Settings.', true);
+      banner('Couldn’t load the sheet: ' + esc(e.message) + (/unauthorized/i.test(e.message) ? '. This link’s key isn’t valid any more; ask ShipInsure for a new one.' : '.'), true);
     }
   }
-  function normalize(i) { return { ...i, ID: String(i.ID), 'Gift Card': i['Gift Card'] === true || i['Gift Card'] === 'TRUE' }; }
+  async function reload() { try { state.data = await api('list'); render(); } catch (e) { toast('Refresh failed: ' + e.message); } }
 
-  async function update(id, fields) {
-    const intro = state.intros.find(i => i.ID === id);
+  async function update(intro, fields) {
     const before = { ...intro };
-    Object.assign(intro, fields);
-    render();
-    try {
-      const res = await api('update', { id, fields });
-      Object.assign(intro, normalize(res.intro));
-      render();
-      return true;
-    } catch (e) {
-      Object.assign(intro, before); render();
-      toast('Save failed: ' + e.message);
-      return false;
-    }
-  }
-  async function add(row) {
-    try {
-      const res = await api('add', { row });
-      state.intros.push(normalize(res.intro));
-      state.pool = state.pool.filter(p => p.Company.toLowerCase() !== row.Company.toLowerCase());
-      render();
-      toast('Added ' + row.Company);
-      return true;
-    } catch (e) { toast('Add failed: ' + e.message); return false; }
+    Object.assign(intro, fields); render();
+    try { await api('update', { id: intro.id, company: before.company, fields }); return true; }
+    catch (e) { Object.assign(intro, before); render(); toast('Save failed: ' + e.message); return false; }
   }
 
   // ── Render ──────────────────────────────────────────────────────────
+  function applyChrome() {
+    const p = P(), d = state.data;
+    document.title = `${p.name} × ShipInsure intros`;
+    $('#boardTitle').textContent = `${p.name} × ShipInsure intros`;
+    $('#segTo').textContent = $('#optTo').textContent = `ShipInsure → ${p.name}`;
+    $('#segFrom').textContent = $('#optFrom').textContent = `${p.name} → ShipInsure`;
+    $('#btnPool').hidden = !admin();
+    $('#hsBox').hidden = !d.hubspot;
+    $('#btnDraft').hidden = !admin();
+    $('#adminSettings').hidden = !admin();
+    const pick = $('#partnerPick');
+    pick.hidden = !(admin() && d.partners?.length > 1);
+    pick.innerHTML = (d.partners || []).map(x => `<option value="${esc(x.slug)}" ${x.slug === p.slug ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  }
+
   function filtered() {
     const q = state.q.toLowerCase();
-    return state.intros.filter(i =>
-      (!state.dir || i.Direction === state.dir) &&
-      (!state.partner || i.Partner === state.partner) &&
-      (!q || [i.Company, i.Contact, i.Title, i['Notes (ShipInsure)'], i['Notes (Partner)'], i.Owner].join(' ').toLowerCase().includes(q)));
+    return (state.data?.intros || []).filter(i =>
+      (!state.dir || i.dir === state.dir) &&
+      (!q || [i.company, i.contact, i.title, i.notesSI, i.notesPartner, i.status].join(' ').toLowerCase().includes(q)));
   }
 
   function render() {
-    renderPartners();
+    if (!state.data) return;
     const list = filtered();
     renderStats(list);
-    const cols = STATUSES.filter(s => s !== 'Dead' || state.showDead);
-    $('#board').innerHTML = cols.map(s => {
-      const items = list.filter(i => i.Status === s).sort((a, b) => String(b['Intro Date'] || '').localeCompare(String(a['Intro Date'] || '')) || a.Company.localeCompare(b.Company));
-      return `<section class="col" data-status="${esc(s)}"><h2><span>${esc(s)}</span><span>${items.length}</span></h2>${items.map(card).join('') || '<div class="empty">Drop cards here</div>'}</section>`;
+    $('#board').innerHTML = COLS.filter(c => c.key !== 'dead' || state.showDead).map(c => {
+      const items = list.filter(i => bucket(i) === c.key).sort((a, b) => String(b.introDate || '').localeCompare(String(a.introDate || '')) || a.company.localeCompare(b.company));
+      return `<section class="col" data-col="${c.key}"><h2><span>${c.label}</span><span>${items.length}</span></h2>${items.map(card).join('') || '<div class="empty">Drop cards here</div>'}</section>`;
     }).join('');
   }
 
   function card(i) {
-    const owed = !i['Gift Card'] && (i.Status === 'Meeting Held' || i.Status === 'Won');
-    const note = i['Notes (Partner)'] || i['Notes (ShipInsure)'];
-    return `<article class="card" draggable="true" data-id="${esc(i.ID)}">
-      <div class="co">${esc(i.Company)}</div>
-      ${i.Contact || i.Title ? `<div class="who">${esc([i.Contact, i.Title].filter(Boolean).join(' · '))}</div>` : ''}
+    const p = P(), b = bucket(i);
+    const owed = !i.gift && (b === 'meeting' || b === 'won');
+    const note = i.notesPartner || i.notesSI;
+    return `<article class="card" draggable="true" data-id="${esc(i.id)}">
+      <div class="co">${esc(i.company)}</div>
+      ${i.contact || i.title ? `<div class="who">${esc([i.contact, i.title].filter(Boolean).join(' · '))}</div>` : ''}
       <div class="meta">
-        <span class="pill ${i.Direction === 'From Partner' ? 'dir-from' : 'dir-to'}">${i.Direction === 'From Partner' ? '← ' : '→ '}${esc(i.Partner)}</span>
-        ${i['Intro Date'] ? `<span class="pill">${esc(fmtDate(i['Intro Date']))}</span>` : ''}
-        ${i['Deal Stage'] ? `<span class="pill stage">${esc(i['Deal Stage'])}</span>` : ''}
-        ${i['Gift Card'] ? '<span class="pill gift">Gift card ✓</span>' : owed ? '<span class="pill owed">Gift card owed</span>' : ''}
+        <span class="pill ${i.dir === 'from' ? 'dir-from' : 'dir-to'}">${i.dir === 'from' ? esc(p.name) + ' → SI' : 'SI → ' + esc(p.name)}</span>
+        ${i.status ? `<span class="pill stage">${esc(i.status)}</span>` : ''}
+        ${i.introDate ? `<span class="pill">${esc(fmtDate(i.introDate))}</span>` : ''}
+        ${i.gift ? '<span class="pill gift">Gift card ✓</span>' : owed ? '<span class="pill owed">Gift card owed</span>' : ''}
       </div>
       ${note ? `<div class="note">${esc(note)}</div>` : ''}
     </article>`;
   }
 
   function renderStats(list) {
-    const month = today().slice(0, 7);
-    const active = list.filter(i => i.Status !== 'Dead');
-    const sentThisMonth = list.filter(i => String(i['Intro Date'] || '').startsWith(month)).length;
-    const meetings = list.filter(i => i.Status === 'Meeting Held' || i.Status === 'Won').length;
-    const owed = list.filter(i => !i['Gift Card'] && (i.Status === 'Meeting Held' || i.Status === 'Won')).length;
-    $('#stats').innerHTML = [
-      [active.length, 'Active intros'], [sentThisMonth, 'Intros sent this month'], [meetings, 'Meetings held'], [owed, 'Gift cards owed']
-    ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
-  }
-
-  function renderPartners() {
-    const partners = [...new Set(state.intros.map(i => i.Partner).filter(Boolean))].sort();
-    const sel = $('#partnerFilter');
-    sel.innerHTML = `<option value="">All partners</option>` + partners.map(p => `<option ${p === state.partner ? 'selected' : ''}>${esc(p)}</option>`).join('');
-    $('#partnerList').innerHTML = partners.map(p => `<option value="${esc(p)}">`).join('');
+    const by = k => list.filter(i => bucket(i) === k).length;
+    const owed = list.filter(i => !i.gift && ['meeting', 'won'].includes(bucket(i))).length;
+    $('#stats').innerHTML = [[by('todo'), 'To do'], [by('sent'), 'Intros made'], [by('meeting') + by('won'), 'Demos & live'], [owed, 'Gift cards owed']]
+      .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   }
 
   function fmtDate(d) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); if (!m) return d;
     return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: m[1] === today().slice(0, 4) ? undefined : 'numeric' });
   }
-
-  function banner(html, err) {
-    $('#banner').innerHTML = html ? `<div class="banner ${err ? 'err' : ''}">${html}</div>` : '';
-  }
+  function banner(html, err) { $('#banner').innerHTML = html ? `<div class="banner ${err ? 'err' : ''}">${html}</div>` : ''; }
   let toastTimer;
-  function toast(msg) {
-    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
-  }
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
 
   // ── Edit dialog ─────────────────────────────────────────────────────
-  $('#statusSelect').innerHTML = STATUSES.map(s => `<option>${s}</option>`).join('');
-  const FIELDS = ['Company', 'Partner', 'Contact', 'Title', 'Direction', 'Status', 'Intro Date', 'Owner', 'Source', 'Gift Card', 'Notes (ShipInsure)', 'Notes (Partner)', 'Email', 'Deal Stage', 'HubSpot Deal ID'];
-
+  function statusOptions(current) {
+    const opts = [...(state.data.statuses || [])];
+    if (current && !opts.includes(current)) opts.unshift(current);
+    return ['', ...opts].map(s => `<option value="${esc(s)}" ${s === current ? 'selected' : ''}>${esc(s || '—')}</option>`).join('');
+  }
+  function setupFields(fields, isNew) {
+    const p = P();
+    const two = fields.notesPartner;
+    $('#notesSILabel').textContent = two ? 'Notes (ShipInsure)' : 'Notes';
+    $('#notesPartnerLabel').textContent = `Notes (${p.contact || p.name})`;
+    $('#notesPartnerField').hidden = !two;
+    $('#dateField').hidden = !fields.introDate;
+    $('#madeField').hidden = fields.introDate || !fields.introMade;
+    $('#dirField').hidden = !isNew;
+  }
   function openEdit(intro) {
-    state.editing = intro ? intro.ID : null;
-    const f = $('#editForm');
-    const data = intro || { Partner: state.partner || 'Passport', Direction: state.dir || 'To Partner', Status: 'Requested', Owner: 'Drew', 'Gift Card': false };
-    FIELDS.forEach(k => {
-      const el = f.elements[k];
-      if (el.type === 'checkbox') el.checked = !!data[k]; else el.value = data[k] ?? '';
-    });
-    $('#editTitle').textContent = intro ? intro.Company : 'New intro';
-    resetHubspot(data['HubSpot Deal ID']);
-    $('#btnDraft').hidden = !intro;
+    state.editing = intro;
+    const f = $('#editForm').elements;
+    const fallback = (state.data.intros.find(i => !i.pool && i.dir === (state.dir || 'to')) || state.data.intros[0])?.fields || { notesSI: true, notesPartner: false, introDate: false, introMade: true };
+    const data = intro || { dir: state.dir || (admin() ? 'to' : 'from'), status: '', fields: fallback };
+    setupFields(data.fields || fallback, !intro);
+    f.dir.value = data.dir;
+    ['company', 'contact', 'title', 'notesSI', 'notesPartner'].forEach(k => f[k].value = data[k] || '');
+    f.introDate.value = /^\d{4}-\d{2}-\d{2}$/.test(data.introDate || '') ? data.introDate : '';
+    f.introMade.checked = !!data.introMade; f.gift.checked = !!data.gift;
+    $('#statusSelect').innerHTML = statusOptions(data.status || '');
+    f.company.readOnly = !!intro?.pool;
+    $('#editTitle').textContent = intro ? intro.company : 'New intro';
+    $('#btnDraft').hidden = !intro || !admin();
+    resetHubspot();
     $('#dlgEdit').showModal();
   }
   function readForm() {
-    const f = $('#editForm'), out = {};
-    FIELDS.forEach(k => { const el = f.elements[k]; out[k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+    const f = $('#editForm').elements, fl = (state.editing?.fields) || {};
+    const out = { company: f.company.value.trim(), contact: f.contact.value.trim(), title: f.title.value.trim(), status: f.status.value, gift: f.gift.checked, notesSI: f.notesSI.value };
+    if (!$('#notesPartnerField').hidden) out.notesPartner = f.notesPartner.value;
+    if (!$('#dateField').hidden) out.introDate = f.introDate.value;
+    if (!$('#madeField').hidden) out.introMade = f.introMade.checked;
     return out;
   }
   $('#dlgEdit').addEventListener('close', async () => {
     if ($('#dlgEdit').returnValue !== 'save') return;
     const fields = readForm();
-    if (!fields.Company) return toast('Company is required');
-    if (state.editing) { if (await update(state.editing, fields)) toast('Saved'); }
-    else await add(fields);
+    if (!fields.company) return toast('Company is required');
+    if (state.editing) { if (await update(state.editing, fields)) toast('Saved to sheet'); }
+    else {
+      try { await api('add', { dir: $('#editForm').elements.dir.value, fields }); toast('Added ' + fields.company); reload(); }
+      catch (e) { toast('Add failed: ' + e.message); }
+    }
   });
 
   $('#btnDraft').addEventListener('click', async () => {
-    const fields = readForm();
-    const tpl = fields.Direction === 'From Partner' ? store.get('tplFrom', DEFAULT_TPL_FROM) : store.get('tplTo', DEFAULT_TPL_TO);
-    const vars = { first: (fields.Contact || '').split(/\s+/)[0] || 'there', contact: fields.Contact, company: fields.Company, partner: fields.Partner, title: fields.Title };
+    const fields = readForm(), p = P(), i = state.editing;
+    const tpl = i.dir === 'from' ? store.get('tplFrom', DEFAULT_TPL_FROM) : store.get('tplTo', DEFAULT_TPL_TO);
+    const vars = { first: (fields.contact || '').split(/\s+/)[0] || 'there', contact: fields.contact, company: fields.company, partner: p.name, partnerContact: p.contact || p.name, title: fields.title };
     const text = tpl.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
     const [subject, ...rest] = text.split('\n');
-    try { await navigator.clipboard.writeText(`${fields.Email ? 'To: ' + fields.Email + '\n' : ''}Subject: ${subject}\n\n${rest.join('\n').replace(/^\n+/, '')}`); } catch { toast('Clipboard blocked — copy from Settings template'); }
+    try { await navigator.clipboard.writeText(`Subject: ${subject}\n\n${rest.join('\n').replace(/^\n+/, '')}`); } catch { toast('Clipboard blocked'); }
     const upd = { ...fields };
-    if (['Requested', 'Approved', 'Re-Intro'].includes(upd.Status)) upd.Status = 'Intro Sent';
-    if (!upd['Intro Date'] || upd.Status === 'Intro Sent') upd['Intro Date'] = today();
+    if (bucket({ ...i, ...upd }) === 'todo' || !upd.status) upd.status = pickStatus('sent') || upd.status;
+    if (!$('#dateField').hidden && !upd.introDate) upd.introDate = today();
+    if (!$('#madeField').hidden) upd.introMade = true;
     $('#dlgEdit').close('cancel');
-    if (await update(state.editing, upd)) toast('Intro copied · marked sent ' + fmtDate(upd['Intro Date']));
+    if (await update(i, upd)) toast('Intro copied · marked made');
   });
 
-  // ── HubSpot sync ────────────────────────────────────────────────────
-  let hsDeals = [];
-  function resetHubspot(dealId) {
-    hsDeals = [];
-    $('#hsResults').innerHTML = '';
-    $('#hsMsg').textContent = dealId ? 'Linked to a HubSpot deal. Sync to refresh contact and stage.' : 'Finds the deal by company name and fills contact, title, email, owner and stage.';
-    setHsLink('');
+  function pickStatus(col) {
+    const opts = state.data.statuses || [];
+    return DROP_STATUS[col].find(s => opts.includes(s)) || opts.find(s => bucket({ status: s }) === col) || DROP_STATUS[col][0];
   }
-  function setHsLink(url) { const a = $('#hsLink'); a.hidden = !url; a.href = url || '#'; }
 
+  // ── HubSpot sync (ShipInsure only) ──────────────────────────────────
+  let hsDeals = [];
+  function resetHubspot() { hsDeals = []; $('#hsResults').innerHTML = ''; $('#hsMsg').textContent = 'Finds the deal by company name and fills contact and title.'; setHsLink(''); }
+  function setHsLink(url) { const a = $('#hsLink'); a.hidden = !url; a.href = url || '#'; }
   function applyDeal(deal, contact) {
     const f = $('#editForm').elements;
-    f['HubSpot Deal ID'].value = deal.id;
-    if (deal.stage) f['Deal Stage'].value = deal.stage;
-    if (deal.owner) f['Owner'].value = deal.owner.split(' ')[0];
-    if (contact) {
-      if (contact.name) f['Contact'].value = contact.name;
-      if (contact.title) f['Title'].value = contact.title;
-      if (contact.email) f['Email'].value = contact.email;
-    }
+    if (contact) { if (contact.name) f.contact.value = contact.name; if (contact.title) f.title.value = contact.title; }
     $('#hsResults').innerHTML = '';
-    $('#hsMsg').textContent = `Filled from “${deal.name}”${contact ? ' · ' + (contact.name || contact.email) : ''}. Review, then Save.`;
+    $('#hsMsg').textContent = `“${deal.name}” · ${deal.stage || 'no stage'}${deal.owner ? ' · ' + deal.owner : ''}${contact ? ' · filled ' + (contact.name || contact.email) : ''}. Review, then Save.`;
     setHsLink(deal.url);
-  }
-
-  function renderDealPicker() {
-    $('#hsResults').innerHTML = hsDeals.map((d, di) => `<div class="hs-deal">
-      <b>${esc(d.name)}</b>
-      <small>${esc([d.stage, d.owner, d.amount ? '$' + Number(d.amount).toLocaleString() : '', d.updated ? 'updated ' + fmtDate(d.updated) : ''].filter(Boolean).join(' · '))}</small>
-      <div class="hs-row">
-        ${d.contacts.map((c, ci) => `<button class="btn" type="button" data-deal="${di}" data-contact="${ci}">${esc(c.name || c.email)}${c.title ? ' · ' + esc(c.title) : ''}</button>`).join('')}
-        <button class="btn ghost" type="button" data-deal="${di}">${d.contacts.length ? 'Deal only' : 'Use this deal'}</button>
-        ${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}
-      </div></div>`).join('');
   }
   $('#hsResults').addEventListener('click', e => {
     const b = e.target.closest('[data-deal]'); if (!b) return;
     const d = hsDeals[+b.dataset.deal];
     applyDeal(d, b.dataset.contact !== undefined ? d.contacts[+b.dataset.contact] : null);
   });
-
   $('#btnHubspot').addEventListener('click', async () => {
-    const f = $('#editForm').elements;
-    const company = f['Company'].value.trim(), dealId = f['HubSpot Deal ID'].value.trim();
-    if (!company && !dealId) { $('#hsMsg').textContent = 'Enter a company first.'; return; }
+    const company = $('#editForm').elements.company.value.trim();
+    if (!company) { $('#hsMsg').textContent = 'Enter a company first.'; return; }
     const btn = $('#btnHubspot'); btn.disabled = true; $('#hsMsg').textContent = 'Searching HubSpot…';
     try {
-      const res = await api('hubspot', { company, dealId });
-      hsDeals = res.deals || [];
+      hsDeals = (await api('hubspot', { company })).deals || [];
       if (!hsDeals.length) { $('#hsMsg').textContent = `No HubSpot deal found for “${company}”. Try a shorter name.`; return; }
-      if (dealId || (hsDeals.length === 1 && hsDeals[0].contacts.length <= 1)) {
-        const d = hsDeals[0], cur = f['Contact'].value.trim().toLowerCase();
-        applyDeal(d, d.contacts.find(c => c.name.toLowerCase() === cur) || d.contacts[0] || null);
-      } else {
-        $('#hsMsg').textContent = `${hsDeals.length} deal${hsDeals.length > 1 ? 's' : ''} found — pick a contact:`;
-        renderDealPicker();
-      }
-    } catch (err) {
-      $('#hsMsg').textContent = 'HubSpot sync failed: ' + err.message;
-    } finally { btn.disabled = false; }
+      $('#hsMsg').textContent = `${hsDeals.length} deal${hsDeals.length > 1 ? 's' : ''} found. Pick a contact:`;
+      $('#hsResults').innerHTML = hsDeals.map((d, di) => `<div class="hs-deal"><b>${esc(d.name)}</b>
+        <small>${esc([d.stage, d.owner, d.amount ? '$' + Number(d.amount).toLocaleString() : '', d.updated ? 'updated ' + fmtDate(d.updated) : ''].filter(Boolean).join(' · '))}</small>
+        <div class="hs-row">${d.contacts.map((c, ci) => `<button class="btn" type="button" data-deal="${di}" data-contact="${ci}">${esc(c.name || c.email)}${c.title ? ' · ' + esc(c.title) : ''}</button>`).join('')}
+        <button class="btn ghost" type="button" data-deal="${di}">Deal only</button>${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div></div>`).join('');
+    } catch (err) { $('#hsMsg').textContent = 'HubSpot sync failed: ' + err.message; }
+    finally { btn.disabled = false; }
   });
 
-  // ── Pool dialog ─────────────────────────────────────────────────────
+  // ── Opt-in pool (ShipInsure only) ───────────────────────────────────
   function renderPool() {
-    const q = $('#poolSearch').value.toLowerCase();
-    const items = state.pool.filter(p => !q || (p.Company + ' ' + p.Contact).toLowerCase().includes(q)).slice(0, 150);
-    $('#poolList').innerHTML = items.map((p, idx) => `<li><div><b>${esc(p.Company)}</b><small>${esc([p.Contact, p.Title].filter(Boolean).join(' · '))}</small></div><button class="btn" data-pool="${esc(p.Company)}">Add</button></li>`).join('')
-      || `<li><span style="color:var(--muted)">${state.pool.length ? 'No matches' : 'Everyone on the opt-in list is already on the board.'}</span></li>`;
+    const q = $('#poolSearch').value.toLowerCase(), pool = state.data.pool || [];
+    const items = pool.filter(p => !q || (p.company + ' ' + p.contact).toLowerCase().includes(q)).slice(0, 200);
+    $('#poolList').innerHTML = items.map(p => `<li><div><b>${esc(p.company)}</b><small>${esc([p.contact, p.title].filter(Boolean).join(' · '))}</small></div><button class="btn" data-pool="${esc(p.company)}">Add</button></li>`).join('')
+      || `<li><span style="color:var(--muted)">${pool.length ? 'No matches' : 'Everyone on the opt-in list is already on the board.'}</span></li>`;
   }
   $('#btnPool').onclick = () => { $('#poolSearch').value = ''; renderPool(); $('#dlgPool').showModal(); };
   $('#poolClose').onclick = () => $('#dlgPool').close();
   $('#poolSearch').oninput = renderPool;
   $('#poolList').addEventListener('click', async e => {
     const b = e.target.closest('[data-pool]'); if (!b) return;
-    const p = state.pool.find(x => x.Company === b.dataset.pool); if (!p) return;
     b.disabled = true;
-    await add({ Company: p.Company, Contact: p.Contact, Title: p.Title, Source: 'Pre Opt-In', Partner: $('#poolPartner').value.trim() || 'Passport', Direction: 'To Partner', Status: 'Requested', Owner: 'Drew' });
-    renderPool();
+    try { await api('addPool', { company: b.dataset.pool }); toast('Added ' + b.dataset.pool); await reload(); renderPool(); }
+    catch (err) { b.disabled = false; toast('Add failed: ' + err.message); }
   });
 
   // ── Settings ────────────────────────────────────────────────────────
-  $('#btnSettings').onclick = () => {
+  $('#btnSettings').onclick = async () => {
     const f = $('#settingsForm');
-    f.url.value = store.get('url', ''); f.token.value = store.get('token', '');
+    f.url.value = store.get('url', '') || DEFAULT_API_URL; f.key.value = store.get('key', '');
     f.tplTo.value = store.get('tplTo', DEFAULT_TPL_TO); f.tplFrom.value = store.get('tplFrom', DEFAULT_TPL_FROM);
+    $('#adminSettings').hidden = !!state.data && !admin();
+    $('#linksBox').innerHTML = '';
     $('#dlgSettings').showModal();
+    if (admin()) {
+      try {
+        const { links } = await api('links');
+        const base = location.origin + location.pathname;
+        const withUrl = !DEFAULT_API_URL ? '&u=' + encodeURIComponent(cfg().url) : '';
+        $('#linksBox').innerHTML = `<p style="margin:14px 0 6px;font-weight:600">Partner links (no login)</p>` + links.map(l =>
+          `<div class="hs-row" style="margin-bottom:6px"><span style="min-width:110px">${esc(l.name)}</span><input readonly style="flex:1;min-width:0" class="btn" value="${esc(base + '#k=' + l.key + withUrl)}" onclick="this.select()"></div>`).join('')
+          + `<p style="color:var(--muted);font-size:12px">Anyone with a link can edit that partner’s intros. To revoke one, run makeKeys again in Apps Script.</p>`;
+      } catch (e) { $('#linksBox').innerHTML = ''; }
+    }
   };
   $('#dlgSettings').addEventListener('close', () => {
     if ($('#dlgSettings').returnValue !== 'save') return;
     const f = $('#settingsForm');
-    store.set('url', f.url.value.trim()); store.set('token', f.token.value);
-    store.set('tplTo', f.tplTo.value); store.set('tplFrom', f.tplFrom.value);
+    store.set('url', f.url.value.trim() === DEFAULT_API_URL ? '' : f.url.value.trim()); store.set('key', f.key.value.trim());
+    if (!$('#adminSettings').hidden) { store.set('tplTo', f.tplTo.value); store.set('tplFrom', f.tplFrom.value); }
     load();
   });
 
   // ── Board interactions ──────────────────────────────────────────────
-  $('#board').addEventListener('click', e => {
-    const c = e.target.closest('.card'); if (!c) return;
-    openEdit(state.intros.find(i => i.ID === c.dataset.id));
-  });
-  $('#board').addEventListener('dragstart', e => {
-    const c = e.target.closest('.card'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id);
-  });
+  const find = id => state.data.intros.find(i => i.id === id);
+  $('#board').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openEdit(find(c.dataset.id)); });
+  $('#board').addEventListener('dragstart', e => { const c = e.target.closest('.card'); if (c) e.dataTransfer.setData('text/plain', c.dataset.id); });
   $('#board').addEventListener('dragover', e => {
     const col = e.target.closest('.col'); if (!col) return;
     e.preventDefault(); document.querySelectorAll('.col.drop').forEach(x => x !== col && x.classList.remove('drop')); col.classList.add('drop');
@@ -536,12 +545,14 @@ Drew`;
   $('#board').addEventListener('drop', e => {
     const col = e.target.closest('.col'); if (!col) return;
     e.preventDefault(); col.classList.remove('drop');
-    const id = e.dataTransfer.getData('text/plain'); const status = col.dataset.status;
-    const intro = state.intros.find(i => i.ID === id);
-    if (!intro || intro.Status === status) return;
-    const fields = { Status: status };
-    if (status === 'Intro Sent' && !intro['Intro Date']) fields['Intro Date'] = today();
-    update(id, fields).then(ok => ok && toast(`${intro.Company} → ${status}`));
+    const i = find(e.dataTransfer.getData('text/plain')), to = col.dataset.col;
+    if (!i || bucket(i) === to) return;
+    const fields = { status: pickStatus(to) };
+    if (to === 'sent' || to === 'meeting' || to === 'won') {
+      if (i.fields?.introDate && !i.introDate) fields.introDate = today();
+      if (i.fields?.introMade && !i.fields?.introDate) fields.introMade = true;
+    }
+    update(i, fields).then(ok => ok && toast(`${i.company} → ${fields.status}`));
   });
 
   $('#dirSeg').addEventListener('click', e => {
@@ -550,11 +561,11 @@ Drew`;
     $('#dirSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     render();
   });
-  $('#partnerFilter').onchange = e => { state.partner = e.target.value; render(); };
+  $('#partnerPick').onchange = e => { state.partner = e.target.value; store.set('partner', state.partner); load(); };
   $('#search').oninput = e => { state.q = e.target.value; render(); };
   $('#showDead').onchange = e => { state.showDead = e.target.checked; render(); };
-  $('#btnNew').onclick = () => openEdit(null);
-  $('#btnRefresh').onclick = () => load().then(() => toast('Refreshed'));
+  $('#btnNew').onclick = () => state.data && openEdit(null);
+  $('#btnRefresh').onclick = () => reload().then(() => toast('Refreshed'));
 
   load();
 })();
