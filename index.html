@@ -254,7 +254,7 @@ Drew`;
     if (isDemo()) return demoApi(action, payload);
     const { url, key } = cfg();
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ key, action, partner: state.partner, ...payload }) });
+      body: JSON.stringify({ key, action, partner: state.partner === 'demo' ? '' : state.partner, ...payload }) });
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     return data;
@@ -303,8 +303,13 @@ Drew`;
     $('#modeTag').textContent = isDemo() ? 'Demo data' : 'Live · Google Sheet';
     banner(isDemo() ? 'Showing demo data. Open your partner link, or add the script URL and key in <b>Settings</b>.' : '');
     try {
-      state.data = await api('list');
-      if (state.data.admin) { state.partner = state.data.partner.slug; store.set('partner', state.partner); }
+      try { state.data = await api('list'); }
+      catch (e) {
+        if (!/unknown partner/i.test(e.message) || !state.partner) throw e;
+        state.partner = ''; store.set('partner', '');   // a saved partner that no longer exists (e.g. from demo mode)
+        state.data = await api('list');
+      }
+      if (state.data.admin && !isDemo()) { state.partner = state.data.partner.slug; store.set('partner', state.partner); }
       applyChrome();
       render();
     } catch (e) {
