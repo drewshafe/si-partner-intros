@@ -28,7 +28,7 @@ Columns are matched by header name, so `Notes`, `Notes (Drew)`, `Notes (Logan)`,
 4. **Deploy → New deployment → Web app** → Execute as **Me**, Who has access **Anyone** → copy the Web app URL.
 5. Open the board → **Settings** → paste the URL and your admin key (from the makeKeys log) → Save. Reopen Settings to get every partner's link, then send each partner their own.
 
-Optional: set `DEFAULT_API_URL` in `index.html` to the Web app URL so partner links don't need to carry it.
+`DEFAULT_API_URL` in `index.html` points at the deployed web app, so partner links only carry a key. If you ever create a new deployment (not a new version), update it there.
 
 ### HubSpot sync (optional)
 
